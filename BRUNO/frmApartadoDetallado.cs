@@ -18,6 +18,21 @@ namespace JaegerSoft
         public String usuario = "";
         string nombreCliente = "PUBLICO EN GENERAL";
 
+        // Métodos con los que realmente se abonó el apartado (según los movimientos de Corte)
+        private readonly Dictionary<string, double> metodosAbonados = new Dictionary<string, double>();
+
+        private static readonly string[] OpcionesMetodo = {
+            "01=EFECTIVO",
+            "02=CHEQUE NOMINATIVO",
+            "03=TRANFERENCIA ELECTRONICA DE FONDOS",
+            "04=TARJETA DE CREDITO",
+            "28=TARJETA DE DEBITO",
+            "05=MONEDERO ELECTRONICO",
+            "06=DINERO ELECTRONICO",
+            "08=VALES DE DESPENSA",
+            "99=POR DEFINIR"
+        };
+
         public frmApartadoDetallado()
         {
             InitializeComponent();
@@ -48,6 +63,8 @@ namespace JaegerSoft
             this.dataGridView1.AllowUserToDeleteRows = false;
 
             lblMonto.Text = "" + (Convert.ToDouble(lblRestante.Text) + Convert.ToDouble(lblAbonado.Text));
+
+            CargarMetodoDevolucion();
 
             if (usuario == "Invitado")
             {
@@ -93,8 +110,13 @@ namespace JaegerSoft
                 cmd = new SqlCommand("delete from Apartados where Folio='" + lblFolio.Text + "';", conectar);
                 cmd.ExecuteNonQuery();
 
-                cmd = new SqlCommand("insert into Corte(Concepto,Monto) Values('Cancelacion de la apartado folio " + lblFolio.Text + "',-" + lblAbonado.Text + ");", conectar);
-                cmd.ExecuteNonQuery();
+                // Devolución: se registra con el MISMO método con el que se abonó el apartado
+                // (si se abonó con varios, se reparte en la misma proporción).
+                double montoDevolucion = Convert.ToDouble(lblAbonado.Text);
+                foreach (var devolucion in CalcularDevolucion(montoDevolucion))
+                {
+                    RegistrarDevolucionEnCorte(devolucion.Key, devolucion.Value);
+                }
 
                 MessageBox.Show("APARTADO CANCELADO CON EXITO", "CANCELADA!", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
@@ -102,6 +124,144 @@ namespace JaegerSoft
                 apart.usuario = this.usuario;
                 apart.Show();
                 this.Close();
+            }
+        }
+
+        /// <summary>
+        /// Lee de la tabla Corte los abonos registrados para este apartado y determina
+        /// con qué método(s) se pagó. No se supone nada: si no hay abonos registrados
+        /// (por ejemplo, porque el corte anterior ya se cerró), el cajero debe elegirlo.
+        /// </summary>
+        private void CargarMetodoDevolucion()
+        {
+            metodosAbonados.Clear();
+
+            string folio = lblFolio.Text.Trim();
+            string q = @"
+                SELECT ISNULL(NULLIF(LTRIM(RTRIM(Pago)), ''), '(SIN MÉTODO)') AS Metodo,
+                       SUM(ABS(Monto)) AS Monto
+                FROM Corte
+                WHERE Concepto LIKE 'Abono del apartado con folio ' + @folio + '%'
+                   OR Concepto LIKE 'Abono a cuenta de Apartado con Folio:%' + @folio + '%'
+                GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(Pago)), ''), '(SIN MÉTODO)')";
+
+            try
+            {
+                using (var con = new SqlConnection(Conexion.CadSQL))
+                using (var cmdAbonos = new SqlCommand(q, con))
+                {
+                    cmdAbonos.Parameters.AddWithValue("@folio", folio);
+                    con.Open();
+                    using (SqlDataReader reader = cmdAbonos.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            string metodo = reader.GetValue(0).ToString();
+                            // Los abonos sin método no sirven para decidir la devolución
+                            if (metodo == "(SIN MÉTODO)" || metodo.Trim() == "") continue;
+
+                            if (!metodosAbonados.ContainsKey(metodo))
+                                metodosAbonados.Add(metodo, Convert.ToDouble(reader.GetValue(1)));
+                        }
+                    }
+                }
+            }
+            catch { /* si falla la lectura, se resuelve con el combo */ }
+
+            cmbMetodo.Items.Clear();
+            cmbMetodo.Items.AddRange(OpcionesMetodo);
+
+            if (metodosAbonados.Count == 1)
+            {
+                string unico = new List<string>(metodosAbonados.Keys)[0];
+                int idx = cmbMetodo.Items.IndexOf(unico);
+                if (idx < 0)
+                {
+                    cmbMetodo.Items.Add(unico);
+                    idx = cmbMetodo.Items.Count - 1;
+                }
+                cmbMetodo.SelectedIndex = idx;
+                cmbMetodo.Enabled = false;
+                labelMetodo.Text = "MÉTODO DE DEVOLUCIÓN (según el abono):";
+            }
+            else if (metodosAbonados.Count > 1)
+            {
+                cmbMetodo.Items.Add("MIXTO (reparto según abonos)");
+                cmbMetodo.SelectedIndex = cmbMetodo.Items.Count - 1;
+                cmbMetodo.Enabled = false;
+                labelMetodo.Text = "MÉTODO DE DEVOLUCIÓN (pago mixto):";
+            }
+            else
+            {
+                cmbMetodo.SelectedIndex = 0;
+                cmbMetodo.Enabled = true;
+                labelMetodo.Text = "MÉTODO DE DEVOLUCIÓN (sin abonos en el corte):";
+            }
+        }
+
+        /// <summary>
+        /// Reparte el monto a devolver entre los métodos con los que se abonó el apartado,
+        /// en la misma proporción. Si no hay historial, usa el método elegido en el combo.
+        /// </summary>
+        private Dictionary<string, double> CalcularDevolucion(double monto)
+        {
+            var resultado = new Dictionary<string, double>();
+            if (monto <= 0) return resultado;
+
+            if (metodosAbonados.Count == 0)
+            {
+                resultado[cmbMetodo.Text] = monto;
+                return resultado;
+            }
+
+            double sumaAbonada = 0;
+            foreach (var v in metodosAbonados.Values) sumaAbonada += v;
+
+            if (sumaAbonada <= 0)
+            {
+                resultado[cmbMetodo.Text] = monto;
+                return resultado;
+            }
+
+            if (metodosAbonados.Count == 1)
+            {
+                resultado[new List<string>(metodosAbonados.Keys)[0]] = monto;
+                return resultado;
+            }
+
+            double acumulado = 0;
+            int i = 0;
+            foreach (var par in metodosAbonados)
+            {
+                i++;
+                double parte = (i == metodosAbonados.Count)
+                    ? monto - acumulado
+                    : Math.Round(monto * par.Value / sumaAbonada, 2);
+
+                if (parte > 0)
+                {
+                    resultado[par.Key] = parte;
+                    acumulado += parte;
+                }
+            }
+            return resultado;
+        }
+
+        /// <summary>
+        /// Registra la devolución en Corte con el método con el que se abonó.
+        /// </summary>
+        private void RegistrarDevolucionEnCorte(string metodo, double monto)
+        {
+            using (var con = new SqlConnection(Conexion.CadSQL))
+            using (var cmdDevolucion = new SqlCommand(
+                "insert into Corte(Concepto,Monto,FechaHora,Pago) values(@concepto,@monto,@fecha,@pago)", con))
+            {
+                cmdDevolucion.Parameters.AddWithValue("@concepto", "Cancelacion del apartado folio " + lblFolio.Text.Trim());
+                cmdDevolucion.Parameters.AddWithValue("@monto", -monto);
+                cmdDevolucion.Parameters.AddWithValue("@fecha", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                cmdDevolucion.Parameters.AddWithValue("@pago", metodo);
+                con.Open();
+                cmdDevolucion.ExecuteNonQuery();
             }
         }
 

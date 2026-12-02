@@ -634,6 +634,13 @@ namespace JaegerSoft
                 }
             }
         }
+
+        private void label10_Click(object sender, EventArgs e)
+        {
+            dataGridView1.Rows.RemoveAt(dataGridView1.CurrentRow.Index);
+            CalcularTotales();
+        }
+
         // Fin del botón guardar
 
         // Mantengo tu evento de TextChanged vacío original por si el diseñador visual lo requiere

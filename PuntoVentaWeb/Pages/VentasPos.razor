@@ -424,51 +424,51 @@
         </div>
     }
 
-    @* --- MODAL DE COBRO / FINALIZACIÓN --- *@
+    @* --- MODAL DE COBRO / FINALIZACIÓN (VERSIÓN COMPACTA) --- *@
     @if (mostrarModalCobro)
     {
         <div class="modal-backdrop fade show"></div>
         <div class="modal fade show d-block" tabindex="-1">
-            <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
                 <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header @HeaderColorCobro text-white">
-                        <h5 class="modal-title fw-bold">
-                            <i class="@IconoModo me-2"></i> Finalizar Venta: @TituloModo
-                        </h5>
+                    <div class="modal-header @HeaderColorCobro text-white py-2 px-3">
+                        <h6 class="modal-title fw-bold m-0">
+                            <i class="@IconoModo me-2"></i> Finalizar: @TituloModo
+                        </h6>
                         <button type="button" class="btn-close btn-close-white" @onclick="() => mostrarModalCobro = false"></button>
                     </div>
 
-                    <div class="modal-body p-3">
-                        <div class="row g-3">
-                            @* ================= COLUMNA IZQUIERDA: DETALLE Y MÉTODOS DE PAGO ================= *@
-                            <div class="col-12 col-lg-7">
-                                <div class="bg-light p-3 rounded-3 mb-3 border">
-                                    <div class="d-flex justify-content-between mb-1">
-                                        <span class="text-muted">Cliente:</span>
-                                        <span class="fw-bold">@(clienteSeleccionado != null ? clienteSeleccionado.Nombre : "Público en General")</span>
+                    <div class="modal-body p-2 p-md-3">
+                        <div class="row g-2 g-md-3">
+                            @* ================= COLUMNA IZQUIERDA ================= *@
+                            <div class="col-12 col-md-7">
+                                @* Resumen compacto en una sola barra *@
+                                <div class="bg-light px-3 py-2 rounded-3 mb-2 border d-flex justify-content-between align-items-center">
+                                    <div class="text-truncate pe-2">
+                                        <small class="text-muted d-block" style="font-size: 0.72rem;">CLIENTE</small>
+                                        <span class="fw-bold small">@(clienteSeleccionado != null ? clienteSeleccionado.Nombre : "Público en General")</span>
                                     </div>
-                                    <div class="d-flex justify-content-between mb-1">
-                                        <span class="text-muted">Total a Pagar:</span>
-                                        <span class="fw-bold fs-3 text-success">$@TotalCalculado.ToString("N2")</span>
+                                    <div class="text-end flex-shrink-0">
+                                        <small class="text-muted d-block" style="font-size: 0.72rem;">TOTAL A PAGAR</small>
+                                        <span class="fw-bold fs-4 text-success">$@TotalCalculado.ToString("N2")</span>
                                     </div>
                                 </div>
 
                                 @if (modoVenta == "CONTADO")
                                 {
-                                    <div class="form-check form-switch mb-3 p-2 bg-light rounded border ps-5">
+                                    <div class="form-check form-switch mb-2 py-1 px-2 bg-light rounded border ps-5">
                                         <input class="form-check-input" type="checkbox" role="switch" id="chkMixto"
                                                checked="@esPagoMixto" @onchange="TogglePagoMixto" disabled="@guardandoVenta">
-                                        <label class="form-check-label fw-bold text-dark" for="chkMixto">
-                                            <i class="bi bi-wallet2 me-1"></i> Habilitar Pago Mixto / Múltiples Métodos
+                                        <label class="form-check-label fw-bold text-dark small" for="chkMixto">
+                                            <i class="bi bi-wallet2 me-1"></i> Pago Mixto / Múltiples Métodos
                                         </label>
                                     </div>
 
                                     @if (!esPagoMixto)
                                     {
-                                        @* PAGO SIMPLE *@
-                                        <div class="mb-3">
-                                            <label class="form-label fw-bold">Método de Pago Principal:</label>
-                                            <select class="form-select form-select-lg fw-semibold" @bind="metodoPagoSeleccionado" disabled="@guardandoVenta">
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold small mb-1">Método de Pago:</label>
+                                            <select class="form-select fw-semibold" @bind="metodoPagoSeleccionado" disabled="@guardandoVenta">
                                                 <option value="Efectivo">💵 Efectivo</option>
                                                 <option value="Tarjeta">💳 Tarjeta (Crédito / Débito)</option>
                                                 <option value="Transferencia">📲 Transferencia</option>
@@ -478,20 +478,20 @@
 
                                         @if (metodoPagoSeleccionado == "Efectivo")
                                         {
-                                            <div class="mb-2">
-                                                <label class="form-label fw-bold">Monto Recibido:</label>
-                                                <div class="input-group input-group-lg">
-                                                    <span class="input-group-text">$</span>
-                                                    <input type="text" class="form-control fs-3 fw-bold text-success" readonly
+                                            <div>
+                                                <label class="form-label fw-bold small mb-1">Monto Recibido:</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text fw-bold">$</span>
+                                                    <input type="text" class="form-control fs-4 fw-bold text-success" readonly
                                                            value="@textoCapturaNumpad" />
                                                     <button class="btn btn-outline-danger" type="button" @onclick="LimpiarNumpad" title="Borrar entrada" disabled="@guardandoVenta">
                                                         <i class="bi bi-backspace-fill"></i>
                                                     </button>
                                                 </div>
-                                                <div class="mt-3 p-3 rounded border d-flex justify-content-between align-items-center
-                                                                                    @(MontoRecibidoNumpad >= TotalCalculado ? "bg-success-subtle border-success" : "bg-warning-subtle border-warning")">
-                                                    <span class="fw-bold fs-5">Cambio:</span>
-                                                    <span class="fw-bold fs-3 @(MontoRecibidoNumpad >= TotalCalculado ? "text-success" : "text-danger")">
+                                                <div class="mt-2 px-3 py-2 rounded border d-flex justify-content-between align-items-center
+                                                                            @(MontoRecibidoNumpad >= TotalCalculado ? "bg-success-subtle border-success" : "bg-warning-subtle border-warning")">
+                                                    <span class="fw-bold">Cambio:</span>
+                                                    <span class="fw-bold fs-4 @(MontoRecibidoNumpad >= TotalCalculado ? "text-success" : "text-danger")">
                                                         $@CambioCalculadoNumpad.ToString("N2")
                                                     </span>
                                                 </div>
@@ -500,10 +500,10 @@
                                     }
                                     else
                                     {
-                                        @* PAGO MIXTO *@
-                                        <div class="border rounded p-3 bg-white mb-2 shadow-sm">
-                                            <div class="row g-2 mb-2">
-                                                <div class="col-6">
+                                        @* PAGO MIXTO COMPACTO *@
+                                        <div class="border rounded p-2 bg-white shadow-sm">
+                                            <div class="row g-1 mb-2">
+                                                <div class="col-5">
                                                     <label class="form-label extra-small fw-bold m-0">MÉTODO</label>
                                                     <select class="form-select form-select-sm fw-semibold" @bind="metodoPagoAgregando" disabled="@guardandoVenta">
                                                         <option value="Efectivo">💵 Efectivo</option>
@@ -512,33 +512,32 @@
                                                         <option value="Cheque">📜 Cheque</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-6">
-                                                    <label class="form-label extra-small fw-bold m-0">MONTO A AGREGAR</label>
+                                                <div class="col-7">
+                                                    <label class="form-label extra-small fw-bold m-0">MONTO</label>
                                                     <div class="input-group input-group-sm">
                                                         <span class="input-group-text">$</span>
                                                         <input type="text" class="form-control fw-bold bg-light" readonly value="@textoCapturaNumpad" />
-                                                        <button class="btn btn-primary fw-bold px-3" type="button" @onclick="AgregarPagoMixto" disabled="@guardandoVenta">
-                                                            <i class="bi bi-plus-lg me-1"></i> Agregar
+                                                        <button class="btn btn-primary fw-bold px-2" type="button" @onclick="AgregarPagoMixto" disabled="@guardandoVenta">
+                                                            <i class="bi bi-plus-lg"></i>
                                                         </button>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            @* TABLA DE PAGOS AGREGADOS *@
-                                            <div class="table-responsive my-2" style="max-height: 140px;">
+                                            <div class="table-responsive my-1" style="max-height: 110px;">
                                                 <table class="table table-sm table-bordered align-middle m-0">
                                                     <thead class="table-light extra-small text-uppercase">
                                                         <tr>
                                                             <th>Método</th>
                                                             <th class="text-end">Monto</th>
-                                                            <th class="text-center" style="width: 40px;"></th>
+                                                            <th class="text-center" style="width: 34px;"></th>
                                                         </tr>
                                                     </thead>
                                                     <tbody class="small">
                                                         @if (pagosRealizados.Count == 0)
                                                         {
                                                             <tr>
-                                                                <td colspan="3" class="text-center text-muted py-2">Sin pagos agregados</td>
+                                                                <td colspan="3" class="text-center text-muted py-1">Sin pagos agregados</td>
                                                             </tr>
                                                         }
                                                         @foreach (var p in pagosRealizados)
@@ -557,13 +556,13 @@
                                                 </table>
                                             </div>
 
-                                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                            <div class="d-flex justify-content-between align-items-center pt-1 border-top">
                                                 <button class="btn btn-sm btn-link text-danger p-0 text-decoration-none" @onclick="LimpiarPagosMixtos" disabled="@(pagosRealizados.Count == 0 || guardandoVenta)">
-                                                    <i class="bi bi-trash"></i> Limpiar pagos
+                                                    <i class="bi bi-trash"></i> Limpiar
                                                 </button>
-                                                <div class="text-end">
-                                                    <div class="small">Restante: <span class="fw-bold text-danger">$@RestanteMixto.ToString("N2")</span></div>
-                                                    <div class="small">Cambio: <span class="fw-bold text-success">$@CambioMixto.ToString("N2")</span></div>
+                                                <div class="text-end small">
+                                                    <span class="me-2">Restante: <strong class="text-danger">$@RestanteMixto.ToString("N2")</strong></span>
+                                                    <span>Cambio: <strong class="text-success">$@CambioMixto.ToString("N2")</strong></span>
                                                 </div>
                                             </div>
                                         </div>
@@ -571,96 +570,82 @@
                                 }
                                 else if (modoVenta == "APARTADO")
                                 {
-                                <div class="border rounded-3 p-3 bg-white shadow-sm mb-2">
-                                    <h6 class="fw-bold text-info mb-3">
-                                        <i class="bi bi-bookmark-star-fill me-1"></i> Configuración de Apartado
-                                    </h6>
-
-                                    @* 1. Método de pago del anticipo *@
-                                    <div class="mb-3">
-                                        <label class="form-label fw-bold">Método de Pago del Anticipo:</label>
-                                        <select class="form-select form-select-lg fw-semibold" @bind="metodoPagoSeleccionado" disabled="@guardandoVenta">
-                                            <option value="Efectivo">💵 Efectivo</option>
-                                            <option value="Tarjeta">💳 Tarjeta (Crédito / Débito)</option>
-                                            <option value="Transferencia">📲 Transferencia</option>
-                                            <option value="Cheque">📜 Cheque</option>
-                                        </select>
-                                    </div>
-
-                                    @* 2. Anticipo (alimentado por el teclado táctil) *@
-                                    <div class="mb-3">
-                                        <label class="form-label fw-bold">Anticipo Inicial (Use el teclado táctil):</label>
-                                        <div class="input-group input-group-lg">
-                                            <span class="input-group-text">$</span>
-                                            <input type="text" class="form-control fs-3 fw-bold text-primary bg-light" readonly
-                                                   value="@textoCapturaNumpad" />
-                                            <button class="btn btn-outline-danger" type="button" @onclick="LimpiarNumpad" title="Borrar entrada" disabled="@guardandoVenta">
-                                                <i class="bi bi-backspace-fill"></i>
-                                            </button>
+                                    <div class="border rounded-3 p-2 bg-white shadow-sm">
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-6">
+                                                <label class="form-label fw-bold small mb-1">Método Anticipo:</label>
+                                                <select class="form-select form-select-sm fw-semibold" @bind="metodoPagoSeleccionado" disabled="@guardandoVenta">
+                                                    <option value="Efectivo">💵 Efectivo</option>
+                                                    <option value="Tarjeta">💳 Tarjeta</option>
+                                                    <option value="Transferencia">📲 Transferencia</option>
+                                                    <option value="Cheque">📜 Cheque</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label fw-bold small mb-1">Fecha Entrega:</label>
+                                                <input type="date" class="form-control form-control-sm fw-bold"
+                                                       min="@DateTime.Now.ToString("yyyy-MM-dd")"
+                                                       @bind="fechaEntregaApartado" disabled="@guardandoVenta" />
+                                            </div>
                                         </div>
-                                        <div class="form-text text-muted">
-                                            Sugerido (20%): $@Math.Round(TotalCalculado * 0.20, 2).ToString("N2")
+
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold small mb-1">Anticipo Inicial (Opcional, $0 permitido):</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text fw-bold">$</span>
+                                                <input type="text" class="form-control fs-4 fw-bold text-primary bg-light" readonly
+                                                       value="@textoCapturaNumpad" />
+                                                <button class="btn btn-outline-danger" type="button" @onclick="LimpiarNumpad" title="Borrar entrada" disabled="@guardandoVenta">
+                                                    <i class="bi bi-backspace-fill"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="px-3 py-2 rounded border d-flex justify-content-between align-items-center bg-info-subtle border-info">
+                                            <span class="fw-bold text-dark">Restante por Pagar:</span>
+                                            <span class="fw-bold fs-4 text-danger">
+                                                $@Math.Max(0, TotalCalculado - abonoInicial).ToString("N2")
+                                            </span>
                                         </div>
                                     </div>
-
-                                    @* 3. Fecha de Entrega *@
-                                    <div class="mb-3">
-                                        <label class="form-label fw-bold">Fecha de Entrega / Vencimiento:</label>
-                                        <input type="date" class="form-control form-control-lg fw-bold"
-                                               min="@DateTime.Now.ToString("yyyy-MM-dd")"
-                                               @bind="fechaEntregaApartado" disabled="@guardandoVenta" />
-                                    </div>
-
-                                    @* 4. Resumen de Saldo Pendiente *@
-                                    <div class="p-3 rounded border d-flex justify-content-between align-items-center bg-info-subtle border-info">
-                                        <span class="fw-bold fs-5 text-dark">Restante por Pagar:</span>
-                                        <span class="fw-bold fs-3 text-danger">
-                                            $@Math.Max(0, TotalCalculado - abonoInicial).ToString("N2")
-                                        </span>
-                                    </div>
-                                </div>
                                 }
                             </div>
 
-                            @* ================= COLUMNA DERECHA: BOTONERA TÁCTIL Y NUMPAD ================= *@
-                            <div class="col-12 col-lg-5 border-start ps-lg-3">
-                                <h6 class="fw-bold mb-2 text-muted"><i class="bi bi-calculator me-1"></i> Teclado Táctil</h6>
-
-                                @* Botonera Rápida de Billetes *@
-                                <div class="row g-2 mb-3">
-                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 py-2 fw-bold" @onclick='() => PresionarBillete(50)' disabled="@guardandoVenta">$50</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 py-2 fw-bold" @onclick='() => PresionarBillete(100)' disabled="@guardandoVenta">$100</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 py-2 fw-bold" @onclick='() => PresionarBillete(200)' disabled="@guardandoVenta">$200</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 py-2 fw-bold" @onclick='() => PresionarBillete(500)' disabled="@guardandoVenta">$500</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 py-2 fw-bold" @onclick='() => PresionarBillete(1000)' disabled="@guardandoVenta">$1000</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-success-subtle text-success border-success w-100 py-2 fw-bold" @onclick="PresionarPagoExacto" disabled="@guardandoVenta">EXACTO</button></div>
+                            @* ================= COLUMNA DERECHA: NUMPAD COMPACTO ================= *@
+                            <div class="col-12 col-md-5 border-start-md ps-md-3">
+                                <div class="row g-1 mb-2">
+                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 fw-bold" @onclick='() => PresionarBillete(50)' disabled="@guardandoVenta">$50</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 fw-bold" @onclick='() => PresionarBillete(100)' disabled="@guardandoVenta">$100</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 fw-bold" @onclick='() => PresionarBillete(200)' disabled="@guardandoVenta">$200</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 fw-bold" @onclick='() => PresionarBillete(500)' disabled="@guardandoVenta">$500</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 fw-bold" @onclick='() => PresionarBillete(1000)' disabled="@guardandoVenta">$1000</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-success-subtle text-success border-success btn-sm w-100 py-1 fw-bold" @onclick="PresionarPagoExacto" disabled="@guardandoVenta">EXACTO</button></div>
                                 </div>
 
-                                @* Teclado Numérico (Numpad) *@
-                                <div class="row g-2 text-center">
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("7")' disabled="@guardandoVenta">7</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("8")' disabled="@guardandoVenta">8</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("9")' disabled="@guardandoVenta">9</button></div>
+                                <div class="row g-1 text-center">
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("7")' disabled="@guardandoVenta">7</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("8")' disabled="@guardandoVenta">8</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("9")' disabled="@guardandoVenta">9</button></div>
 
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("4")' disabled="@guardandoVenta">4</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("5")' disabled="@guardandoVenta">5</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("6")' disabled="@guardandoVenta">6</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("4")' disabled="@guardandoVenta">4</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("5")' disabled="@guardandoVenta">5</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("6")' disabled="@guardandoVenta">6</button></div>
 
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("1")' disabled="@guardandoVenta">1</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("2")' disabled="@guardandoVenta">2</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("3")' disabled="@guardandoVenta">3</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("1")' disabled="@guardandoVenta">1</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("2")' disabled="@guardandoVenta">2</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("3")' disabled="@guardandoVenta">3</button></div>
 
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad("0")' disabled="@guardandoVenta">0</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick='() => PresionarNumpad(".")' disabled="@guardandoVenta">.</button></div>
-                                    <div class="col-4"><button type="button" class="btn btn-warning border w-100 py-3 fs-4 fw-bold shadow-sm" @onclick="BorrarUltimoNumpad" disabled="@guardandoVenta"><i class="bi bi-backspace"></i></button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad("0")' disabled="@guardandoVenta">0</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-light border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick='() => PresionarNumpad(".")' disabled="@guardandoVenta">.</button></div>
+                                    <div class="col-4"><button type="button" class="btn btn-warning border w-100 py-2 fs-5 fw-bold shadow-sm" @onclick="BorrarUltimoNumpad" disabled="@guardandoVenta"><i class="bi bi-backspace"></i></button></div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="modal-footer bg-light p-3 d-flex justify-content-between">
-                        <button type="button" class="btn btn-secondary px-4 py-2" @onclick="() => mostrarModalCobro = false" disabled="@guardandoVenta">Cancelar</button>
-                        <button type="button" class="btn btn-success px-5 py-2 fw-bold fs-5 shadow"
+                    <div class="modal-footer bg-light py-2 px-3 d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary px-3" @onclick="() => mostrarModalCobro = false" disabled="@guardandoVenta">Cancelar</button>
+                        <button type="button" class="btn btn-success px-4 fw-bold shadow"
                                 disabled="@guardandoVenta"
                                 @onclick="ProcesarCobroFinal">
                             @if (guardandoVenta)
@@ -836,11 +821,10 @@
 
         montoRecibido = 0;
         montoMetodoAgregando = 0;
-
         if (modoVenta == "APARTADO")
         {
-            abonoInicial = Math.Round(TotalCalculado * 0.20, 2);
-            textoCapturaNumpad = abonoInicial.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            abonoInicial = 0;
+            textoCapturaNumpad = "0";
             fechaEntregaApartado = DateTime.Now.AddDays(7);
         }
         else
@@ -1435,9 +1419,9 @@
         }
         if (modoVenta == "APARTADO")
         {
-            if (abonoInicial <= 0)
+            if (abonoInicial < 0)
             {
-                await MostrarToast("El anticipo inicial debe ser mayor a $0.00.", "warning");
+                await MostrarToast("El anticipo inicial no puede ser negativo.", "warning");
                 return;
             }
             if (abonoInicial > TotalCalculado)
@@ -1479,6 +1463,7 @@
                 Cambio = modoVenta == "APARTADO" ? 0 : cambioFinal,
                 AbonoInicial = abonoInicial,
                 Restante = TotalCalculado - abonoInicial,
+                FechaEntrega = modoVenta == "APARTADO" ? fechaEntregaApartado : DateTime.Today,
                 Observaciones = modoVenta == "APARTADO" ? $"Fecha entrega: {fechaEntregaApartado:dd/MM/yyyy}" : "",
                 DatosCotizacion = "",
                 FolioCotizacion = "",

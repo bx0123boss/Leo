@@ -1,4 +1,4 @@
-namespace JaegerSoft
+﻿namespace JaegerSoft
 {
     partial class frmDetalleCorte
     {
@@ -42,8 +42,10 @@ namespace JaegerSoft
             this.lblEntrada = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.lblSalida = new System.Windows.Forms.Label();
-            this.labelCancelaciones = new System.Windows.Forms.Label();
-            this.lblCancelaciones = new System.Windows.Forms.Label();
+            this.labelCancelEfectivo = new System.Windows.Forms.Label();
+            this.lblCancelEfectivo = new System.Windows.Forms.Label();
+            this.labelCancelOtros = new System.Windows.Forms.Label();
+            this.lblCancelOtros = new System.Windows.Forms.Label();
             this.line1 = new System.Windows.Forms.Label();
             this.label5 = new System.Windows.Forms.Label();
             this.lblCredito = new System.Windows.Forms.Label();
@@ -135,8 +137,10 @@ namespace JaegerSoft
             this.panel2.Controls.Add(this.lblEntrada);
             this.panel2.Controls.Add(this.label2);
             this.panel2.Controls.Add(this.lblSalida);
-            this.panel2.Controls.Add(this.labelCancelaciones);
-            this.panel2.Controls.Add(this.lblCancelaciones);
+            this.panel2.Controls.Add(this.labelCancelEfectivo);
+            this.panel2.Controls.Add(this.lblCancelEfectivo);
+            this.panel2.Controls.Add(this.labelCancelOtros);
+            this.panel2.Controls.Add(this.lblCancelOtros);
             this.panel2.Controls.Add(this.line1);
             this.panel2.Controls.Add(this.label5);
             this.panel2.Controls.Add(this.lblCredito);
@@ -192,7 +196,7 @@ namespace JaegerSoft
             this.labelApertura.Name = "labelApertura";
             this.labelApertura.Size = new System.Drawing.Size(134, 21);
             this.labelApertura.TabIndex = 103;
-            this.labelApertura.Text = "Apertura de Caja:";
+            this.labelApertura.Text = "+ Apertura de Caja:";
             // 
             this.lblApertura.AutoSize = true;
             this.lblApertura.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
@@ -212,7 +216,7 @@ namespace JaegerSoft
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(117, 21);
             this.label3.TabIndex = 2;
-            this.label3.Text = "Ventas Efectivo:";
+            this.label3.Text = "+ Ventas Efectivo:";
             // 
             this.lblCorte.AutoSize = true;
             this.lblCorte.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
@@ -232,7 +236,7 @@ namespace JaegerSoft
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(73, 21);
             this.label1.TabIndex = 4;
-            this.label1.Text = "Entradas:";
+            this.label1.Text = "+ Entradas de Caja:";
             // 
             this.lblEntrada.AutoSize = true;
             this.lblEntrada.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
@@ -252,7 +256,7 @@ namespace JaegerSoft
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(62, 21);
             this.label2.TabIndex = 6;
-            this.label2.Text = "Salidas:";
+            this.label2.Text = "- Salidas de Caja:";
             // 
             this.lblSalida.AutoSize = true;
             this.lblSalida.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
@@ -265,39 +269,61 @@ namespace JaegerSoft
             // 
             // 5. CANCELACIONES
             // 
-            this.labelCancelaciones.AutoSize = true;
-            this.labelCancelaciones.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.labelCancelaciones.ForeColor = System.Drawing.Color.Gray;
-            this.labelCancelaciones.Location = new System.Drawing.Point(15, 202);
-            this.labelCancelaciones.Name = "labelCancelaciones";
-            this.labelCancelaciones.Size = new System.Drawing.Size(113, 21);
-            this.labelCancelaciones.TabIndex = 105;
-            this.labelCancelaciones.Text = "Cancelaciones:";
+            this.labelCancelEfectivo.AutoSize = true;
+            this.labelCancelEfectivo.Font = new System.Drawing.Font("Segoe UI", 12F);
+            this.labelCancelEfectivo.ForeColor = System.Drawing.Color.Gray;
+            this.labelCancelEfectivo.Location = new System.Drawing.Point(15, 202);
+            this.labelCancelEfectivo.Name = "labelCancelEfectivo";
+            this.labelCancelEfectivo.Size = new System.Drawing.Size(113, 21);
+            this.labelCancelEfectivo.TabIndex = 105;
+            this.labelCancelEfectivo.Text = "- Cancelaciones Efectivo:";
             // 
-            this.lblCancelaciones.AutoSize = true;
-            this.lblCancelaciones.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
-            this.lblCancelaciones.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(76)))), ((int)(((byte)(60)))));
-            this.lblCancelaciones.Location = new System.Drawing.Point(200, 200);
-            this.lblCancelaciones.Name = "lblCancelaciones";
-            this.lblCancelaciones.Size = new System.Drawing.Size(61, 25);
-            this.lblCancelaciones.TabIndex = 106;
-            this.lblCancelaciones.Text = "$0.00";
+            this.lblCancelEfectivo.AutoSize = true;
+            this.lblCancelEfectivo.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
+            this.lblCancelEfectivo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(76)))), ((int)(((byte)(60)))));
+            this.lblCancelEfectivo.Location = new System.Drawing.Point(200, 200);
+            this.lblCancelEfectivo.Name = "lblCancelEfectivo";
+            this.lblCancelEfectivo.Size = new System.Drawing.Size(61, 25);
+            this.lblCancelEfectivo.TabIndex = 106;
+            this.lblCancelEfectivo.Text = "$0.00";
+            // 
+            // labelCancelOtros
+            // 
+            this.labelCancelOtros.AutoSize = true;
+            this.labelCancelOtros.Font = new System.Drawing.Font("Segoe UI", 12F);
+            this.labelCancelOtros.ForeColor = System.Drawing.Color.Gray;
+            this.labelCancelOtros.Location = new System.Drawing.Point(15, 238);
+            this.labelCancelOtros.Name = "labelCancelOtros";
+            this.labelCancelOtros.Size = new System.Drawing.Size(150, 21);
+            this.labelCancelOtros.TabIndex = 109;
+            this.labelCancelOtros.Text = "- Cancelaciones Otros:";
+            // 
+            // lblCancelOtros
+            // 
+            this.lblCancelOtros.AutoSize = true;
+            this.lblCancelOtros.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
+            this.lblCancelOtros.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(76)))), ((int)(((byte)(60)))));
+            this.lblCancelOtros.Location = new System.Drawing.Point(200, 236);
+            this.lblCancelOtros.Name = "lblCancelOtros";
+            this.lblCancelOtros.Size = new System.Drawing.Size(61, 25);
+            this.lblCancelOtros.TabIndex = 110;
+            this.lblCancelOtros.Text = "$0.00";
             // 
             // 6. EFECTIVO EN CAJA
             // 
             this.label17.AutoSize = true;
             this.label17.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
             this.label17.ForeColor = System.Drawing.Color.Silver;
-            this.label17.Location = new System.Drawing.Point(15, 238);
+            this.label17.Location = new System.Drawing.Point(15, 274);
             this.label17.Name = "label17";
             this.label17.Size = new System.Drawing.Size(134, 21);
             this.label17.TabIndex = 0;
-            this.label17.Text = "Efectivo en Caja:";
+            this.label17.Text = "= Efectivo en Caja:";
             // 
             this.lblECaja.AutoSize = true;
             this.lblECaja.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lblECaja.ForeColor = System.Drawing.Color.White;
-            this.lblECaja.Location = new System.Drawing.Point(200, 236);
+            this.lblECaja.Location = new System.Drawing.Point(200, 272);
             this.lblECaja.Name = "lblECaja";
             this.lblECaja.Size = new System.Drawing.Size(61, 25);
             this.lblECaja.TabIndex = 1;
@@ -306,7 +332,7 @@ namespace JaegerSoft
             // line1
             // 
             this.line1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(60)))), ((int)(((byte)(60)))), ((int)(((byte)(60)))));
-            this.line1.Location = new System.Drawing.Point(15, 272);
+            this.line1.Location = new System.Drawing.Point(15, 308);
             this.line1.Name = "line1";
             this.line1.Size = new System.Drawing.Size(350, 2);
             this.line1.TabIndex = 8;
@@ -316,16 +342,16 @@ namespace JaegerSoft
             this.label5.AutoSize = true;
             this.label5.Font = new System.Drawing.Font("Segoe UI", 12F);
             this.label5.ForeColor = System.Drawing.Color.Gray;
-            this.label5.Location = new System.Drawing.Point(15, 284);
+            this.label5.Location = new System.Drawing.Point(15, 320);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(58, 21);
             this.label5.TabIndex = 9;
-            this.label5.Text = "Tarjeta:";
+            this.label5.Text = "+ Ventas Tarjetas:";
             // 
             this.lblCredito.AutoSize = true;
             this.lblCredito.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lblCredito.ForeColor = System.Drawing.Color.White;
-            this.lblCredito.Location = new System.Drawing.Point(200, 282);
+            this.lblCredito.Location = new System.Drawing.Point(200, 318);
             this.lblCredito.Name = "lblCredito";
             this.lblCredito.Size = new System.Drawing.Size(61, 25);
             this.lblCredito.TabIndex = 10;
@@ -336,16 +362,16 @@ namespace JaegerSoft
             this.lblComision.AutoSize = true;
             this.lblComision.Font = new System.Drawing.Font("Segoe UI", 12F);
             this.lblComision.ForeColor = System.Drawing.Color.Gray;
-            this.lblComision.Location = new System.Drawing.Point(15, 320);
+            this.lblComision.Location = new System.Drawing.Point(15, 356);
             this.lblComision.Name = "lblComision";
             this.lblComision.Size = new System.Drawing.Size(117, 21);
             this.lblComision.TabIndex = 11;
-            this.lblComision.Text = "2.7% Comisión:";
+            this.lblComision.Text = "- 0.00% Comisión:";
             // 
             this.lbl5por.AutoSize = true;
             this.lbl5por.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lbl5por.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(76)))), ((int)(((byte)(60)))));
-            this.lbl5por.Location = new System.Drawing.Point(200, 318);
+            this.lbl5por.Location = new System.Drawing.Point(200, 354);
             this.lbl5por.Name = "lbl5por";
             this.lbl5por.Size = new System.Drawing.Size(61, 25);
             this.lbl5por.TabIndex = 12;
@@ -356,16 +382,16 @@ namespace JaegerSoft
             this.label13.AutoSize = true;
             this.label13.Font = new System.Drawing.Font("Segoe UI", 12F);
             this.label13.ForeColor = System.Drawing.Color.Gray;
-            this.label13.Location = new System.Drawing.Point(15, 356);
+            this.label13.Location = new System.Drawing.Point(15, 392);
             this.label13.Name = "label13";
             this.label13.Size = new System.Drawing.Size(112, 21);
             this.label13.TabIndex = 13;
-            this.label13.Text = "Transferencias:";
+            this.label13.Text = "+ Ventas Transferencia:";
             // 
             this.lblTrans.AutoSize = true;
             this.lblTrans.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lblTrans.ForeColor = System.Drawing.Color.White;
-            this.lblTrans.Location = new System.Drawing.Point(200, 354);
+            this.lblTrans.Location = new System.Drawing.Point(200, 390);
             this.lblTrans.Name = "lblTrans";
             this.lblTrans.Size = new System.Drawing.Size(61, 25);
             this.lblTrans.TabIndex = 14;
@@ -376,16 +402,16 @@ namespace JaegerSoft
             this.labelOtros.AutoSize = true;
             this.labelOtros.Font = new System.Drawing.Font("Segoe UI", 12F);
             this.labelOtros.ForeColor = System.Drawing.Color.Gray;
-            this.labelOtros.Location = new System.Drawing.Point(15, 392);
+            this.labelOtros.Location = new System.Drawing.Point(15, 428);
             this.labelOtros.Name = "labelOtros";
             this.labelOtros.Size = new System.Drawing.Size(97, 21);
             this.labelOtros.TabIndex = 100;
-            this.labelOtros.Text = "Otros Pagos:";
+            this.labelOtros.Text = "+ Otros Pagos:";
             // 
             this.lblOtros.AutoSize = true;
             this.lblOtros.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lblOtros.ForeColor = System.Drawing.Color.White;
-            this.lblOtros.Location = new System.Drawing.Point(200, 390);
+            this.lblOtros.Location = new System.Drawing.Point(200, 426);
             this.lblOtros.Name = "lblOtros";
             this.lblOtros.Size = new System.Drawing.Size(61, 25);
             this.lblOtros.TabIndex = 101;
@@ -394,7 +420,7 @@ namespace JaegerSoft
             // line2
             // 
             this.line2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(60)))), ((int)(((byte)(60)))), ((int)(((byte)(60)))));
-            this.line2.Location = new System.Drawing.Point(15, 426);
+            this.line2.Location = new System.Drawing.Point(15, 462);
             this.line2.Name = "line2";
             this.line2.Size = new System.Drawing.Size(350, 2);
             this.line2.TabIndex = 15;
@@ -404,7 +430,7 @@ namespace JaegerSoft
             this.label19.AutoSize = true;
             this.label19.Font = new System.Drawing.Font("Segoe UI", 12F);
             this.label19.ForeColor = System.Drawing.Color.Gray;
-            this.label19.Location = new System.Drawing.Point(15, 438);
+            this.label19.Location = new System.Drawing.Point(15, 510);
             this.label19.Name = "label19";
             this.label19.Size = new System.Drawing.Size(134, 21);
             this.label19.TabIndex = 16;
@@ -413,7 +439,7 @@ namespace JaegerSoft
             this.lblNoIva.AutoSize = true;
             this.lblNoIva.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lblNoIva.ForeColor = System.Drawing.Color.White;
-            this.lblNoIva.Location = new System.Drawing.Point(200, 436);
+            this.lblNoIva.Location = new System.Drawing.Point(200, 508);
             this.lblNoIva.Name = "lblNoIva";
             this.lblNoIva.Size = new System.Drawing.Size(61, 25);
             this.lblNoIva.TabIndex = 17;
@@ -424,7 +450,7 @@ namespace JaegerSoft
             this.label21.AutoSize = true;
             this.label21.Font = new System.Drawing.Font("Segoe UI", 12F);
             this.label21.ForeColor = System.Drawing.Color.Gray;
-            this.label21.Location = new System.Drawing.Point(15, 474);
+            this.label21.Location = new System.Drawing.Point(15, 546);
             this.label21.Name = "label21";
             this.label21.Size = new System.Drawing.Size(36, 21);
             this.label21.TabIndex = 18;
@@ -433,7 +459,7 @@ namespace JaegerSoft
             this.lblIVA.AutoSize = true;
             this.lblIVA.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lblIVA.ForeColor = System.Drawing.Color.White;
-            this.lblIVA.Location = new System.Drawing.Point(200, 472);
+            this.lblIVA.Location = new System.Drawing.Point(200, 544);
             this.lblIVA.Name = "lblIVA";
             this.lblIVA.Size = new System.Drawing.Size(61, 25);
             this.lblIVA.TabIndex = 19;
@@ -442,18 +468,18 @@ namespace JaegerSoft
             // 13. TOTAL NETO
             // 
             this.label8.AutoSize = true;
-            this.label8.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
+            this.label8.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.label8.ForeColor = System.Drawing.Color.White;
-            this.label8.Location = new System.Drawing.Point(15, 512);
+            this.label8.Location = new System.Drawing.Point(15, 584);
             this.label8.Name = "label8";
-            this.label8.Size = new System.Drawing.Size(148, 30);
+            this.label8.Size = new System.Drawing.Size(148, 27);
             this.label8.TabIndex = 20;
-            this.label8.Text = "TOTAL NETO:";
+            this.label8.Text = "= Ventas Totales:";
             // 
             this.lblTotal.AutoSize = true;
             this.lblTotal.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
             this.lblTotal.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(52)))), ((int)(((byte)(152)))), ((int)(((byte)(219)))));
-            this.lblTotal.Location = new System.Drawing.Point(200, 507);
+            this.lblTotal.Location = new System.Drawing.Point(200, 579);
             this.lblTotal.Name = "lblTotal";
             this.lblTotal.Size = new System.Drawing.Size(88, 37);
             this.lblTotal.TabIndex = 21;
@@ -462,7 +488,7 @@ namespace JaegerSoft
             // line3
             // 
             this.line3.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(60)))), ((int)(((byte)(60)))), ((int)(((byte)(60)))));
-            this.line3.Location = new System.Drawing.Point(15, 554);
+            this.line3.Location = new System.Drawing.Point(15, 622);
             this.line3.Name = "line3";
             this.line3.Size = new System.Drawing.Size(350, 2);
             this.line3.TabIndex = 22;
@@ -477,7 +503,7 @@ namespace JaegerSoft
             this.UtilidadPanel.Controls.Add(this.lblBruta);
             this.UtilidadPanel.Controls.Add(this.label14);
             this.UtilidadPanel.Controls.Add(this.lblInversion);
-            this.UtilidadPanel.Location = new System.Drawing.Point(12, 562);
+            this.UtilidadPanel.Location = new System.Drawing.Point(12, 640);
             this.UtilidadPanel.Name = "UtilidadPanel";
             this.UtilidadPanel.Size = new System.Drawing.Size(353, 175);
             this.UtilidadPanel.TabIndex = 102;
@@ -986,8 +1012,10 @@ namespace JaegerSoft
         private System.Windows.Forms.Label lblCorte;
         private System.Windows.Forms.Label lblSalida;
         private System.Windows.Forms.Label lblEntrada;
-        private System.Windows.Forms.Label labelCancelaciones;
-        private System.Windows.Forms.Label lblCancelaciones;
+        private System.Windows.Forms.Label labelCancelEfectivo;
+        private System.Windows.Forms.Label lblCancelEfectivo;
+        private System.Windows.Forms.Label labelCancelOtros;
+        private System.Windows.Forms.Label lblCancelOtros;
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label1;

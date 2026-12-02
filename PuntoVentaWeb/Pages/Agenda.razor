@@ -43,6 +43,16 @@
         </div>
     </div>
 
+    @* ================= ALERTA DE FEEDBACK ================= *@
+    @if (!string.IsNullOrEmpty(mensajeAlerta))
+    {
+        <div class="alert @(esAlertaError ? "alert-danger" : "alert-success") alert-dismissible fade show shadow-sm fw-semibold" role="alert">
+            <i class="bi @(esAlertaError ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill") me-2"></i>
+            @mensajeAlerta
+            <button type="button" class="btn-close" @onclick="() => mensajeAlerta = null"></button>
+        </div>
+    }
+
     @* ================= TARJETAS RESUMEN DEL MES ================= *@
     <div class="row g-2 mb-3">
         <div class="col-6 col-md-3">
@@ -84,7 +94,6 @@
             @* ================= CALENDARIO MENSUAL (IZQUIERDA) ================= *@
             <div class="col-12 col-lg-8">
                 <div class="card border-0 shadow-sm overflow-hidden">
-                    @* Encabezado de días de la semana *@
                     <div class="agenda-grid-header bg-dark text-white text-center fw-bold py-2 small">
                         <div>LUN</div>
                         <div>MAR</div>
@@ -95,7 +104,6 @@
                         <div>DOM</div>
                     </div>
 
-                    @* Celdas de los días *@
                     <div class="agenda-grid-body bg-white">
                         @foreach (var celda in celdasCalendario)
                         {
@@ -196,11 +204,14 @@
                                         <div class="fw-bold text-dark mb-1">
                                             <i class="bi bi-person-fill text-secondary me-1"></i>@item.NombreCliente
                                         </div>
-                                        <div class="extra-small text-muted mb-2">
-                                            Apartado el: @item.FechaRegistro.ToString("dd/MM/yyyy HH:mm")
+                                        <div class="extra-small text-muted">
+                                            <i class="bi bi-clock me-1"></i>Apartado el: @item.FechaRegistro.ToString("dd/MM/yyyy HH:mm")
+                                        </div>
+                                        <div class="extra-small fw-bold text-info mb-2">
+                                            <i class="bi bi-calendar-check me-1"></i>Entrega programada: @(item.FechaEntrega?.ToString("dd/MM/yyyy") ?? "Sin fecha")
                                         </div>
 
-                                        @* Lista de productos de dbo.VentasApartados *@
+                                        @* Lista de productos *@
                                         <div class="bg-light rounded p-2 mb-2 border">
                                             <div class="extra-small fw-bold text-muted mb-1">ARTÍCULOS APARTADOS:</div>
                                             @if (item.Productos.Count == 0)
@@ -236,6 +247,17 @@
                                                 $@item.Restante.ToString("N2")
                                             </span>
                                         </div>
+
+                                        @* Botón para registrar abono si tiene saldo pendiente *@
+                                        @if (!item.EstaLiquidado && item.Restante > 0)
+                                        {
+                                            <div class="mt-2 pt-2 border-top d-grid">
+                                                <button class="btn btn-success fw-bold py-2 shadow-sm"
+                                                        @onclick="() => AbrirModalAbono(item)">
+                                                    <i class="bi bi-cash-coin me-1"></i> Abonar / Liquidar
+                                                </button>
+                                            </div>
+                                        }
                                     </div>
                                 </div>
                             }
@@ -246,6 +268,162 @@
         </div>
     }
 </div>
+
+@* ================= MODAL TÁCTIL DE ABONO / LIQUIDACIÓN ================= *@
+@if (apartadoSeleccionado != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.6);">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-success text-white">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">
+                            <i class="bi bi-cash-stack me-2"></i>Registrar Pago - Folio #@apartadoSeleccionado.Folio
+                        </h5>
+                        <small>@apartadoSeleccionado.NombreCliente</small>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" disabled="@guardandoAbono" @onclick="CerrarModalAbono"></button>
+                </div>
+
+                <div class="modal-body p-3">
+                    @if (!string.IsNullOrEmpty(errorModal))
+                    {
+                        <div class="alert alert-danger py-2 fw-semibold small">
+                            <i class="bi bi-exclamation-circle-fill me-1"></i> @errorModal
+                        </div>
+                    }
+
+                    @* Resumen financiero del pedido *@
+                    <div class="row g-2 text-center mb-3">
+                        <div class="col-4">
+                            <div class="bg-light border rounded p-2">
+                                <div class="extra-small text-muted fw-bold">TOTAL</div>
+                                <div class="fw-bold fs-6">$@apartadoSeleccionado.MontoTotal.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="bg-light border rounded p-2">
+                                <div class="extra-small text-muted fw-bold">ABONADO</div>
+                                <div class="fw-bold fs-6 text-success">$@apartadoSeleccionado.Abono.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="bg-danger-subtle border border-danger rounded p-2">
+                                <div class="extra-small text-danger fw-bold">RESTANTE</div>
+                                <div class="fw-bold fs-5 text-danger">$@apartadoSeleccionado.Restante.ToString("N2")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        @* Columna izquierda: Método de pago y display *@
+                        <div class="col-12 col-md-6 d-flex flex-column justify-content-between">
+                            <div>
+                                <label class="form-label fw-bold small text-muted">1. MÉTODO DE PAGO</label>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <button type="button"
+                                                class="btn w-100 py-2 fw-bold @(metodoPagoSeleccionado == "01=EFECTIVO" ? "btn-primary" : "btn-outline-secondary")"
+                                                @onclick='() => metodoPagoSeleccionado = "01=EFECTIVO"'>
+                                            <i class="bi bi-cash d-block fs-5"></i> Efectivo
+                                        </button>
+                                    </div>
+                                    <div class="col-6">
+                                        <button type="button"
+                                                class="btn w-100 py-2 fw-bold @(metodoPagoSeleccionado == "28=TARJETA DE DEBITO" ? "btn-primary" : "btn-outline-secondary")"
+                                                @onclick='() => metodoPagoSeleccionado = "28=TARJETA DE DEBITO"'>
+                                            <i class="bi bi-credit-card d-block fs-5"></i> T. Débito
+                                        </button>
+                                    </div>
+                                    <div class="col-6">
+                                        <button type="button"
+                                                class="btn w-100 py-2 fw-bold @(metodoPagoSeleccionado == "04=TARJETA DE CREDITO" ? "btn-primary" : "btn-outline-secondary")"
+                                                @onclick='() => metodoPagoSeleccionado = "04=TARJETA DE CREDITO"'>
+                                            <i class="bi bi-credit-card-2-front d-block fs-5"></i> T. Crédito
+                                        </button>
+                                    </div>
+                                    <div class="col-6">
+                                        <button type="button"
+                                                class="btn w-100 py-2 fw-bold @(metodoPagoSeleccionado == "03=TRANFERENCIA ELECTRONICA DE FONDOS" ? "btn-primary" : "btn-outline-secondary")"
+                                                @onclick='() => metodoPagoSeleccionado = "03=TRANFERENCIA ELECTRONICA DE FONDOS"'>
+                                            <i class="bi bi-bank d-block fs-5"></i> Transferencia
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <label class="form-label fw-bold small text-muted">2. MONTO A ABONAR</label>
+                                <div class="input-group input-group-lg mb-2">
+                                    <span class="input-group-text bg-dark text-white fw-bold">$</span>
+                                    <input type="text"
+                                           class="form-control text-end fw-bold fs-3 bg-white"
+                                           readonly
+                                           value="@montoTexto" />
+                                </div>
+
+                                <button type="button"
+                                        class="btn btn-outline-success w-100 fw-bold py-2"
+                                        @onclick="LiquidarTotal">
+                                    <i class="bi bi-check2-all me-1"></i> Liquidar Total ($@apartadoSeleccionado.Restante.ToString("N2"))
+                                </button>
+                            </div>
+
+                            @if (MontoIngresado > 0 && MontoIngresado <= apartadoSeleccionado.Restante)
+                            {
+                                <div class="alert alert-info py-2 px-3 mt-2 mb-0 d-flex justify-content-between align-items-center">
+                                    <span class="small fw-semibold">Nuevo saldo restante:</span>
+                                    <span class="fw-bold fs-6">$@((apartadoSeleccionado.Restante - MontoIngresado).ToString("N2"))</span>
+                                </div>
+                            }
+                        </div>
+
+                        @* Columna derecha: Teclado numérico táctil *@
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-muted">TECLADO NUMÉRICO</label>
+                            <div class="keypad-grid">
+                                @foreach (var tecla in new[] { "7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0" })
+                                {
+                                    <button type="button"
+                                            class="btn btn-light border fw-bold fs-4 py-3 shadow-sm"
+                                            @onclick="() => PresionarTecla(tecla)">
+                                        @tecla
+                                    </button>
+                                }
+                                <button type="button"
+                                        class="btn btn-warning fw-bold fs-4 py-3 shadow-sm"
+                                        @onclick="BorrarUltimoDigito">
+                                    <i class="bi bi-backspace-fill"></i>
+                                </button>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-outline-danger w-100 fw-bold mt-2 py-2"
+                                    @onclick="LimpiarMonto">
+                                Limpiar Monto
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary fw-bold px-4 py-2" disabled="@guardandoAbono" @onclick="CerrarModalAbono">
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-success fw-bold px-4 py-2" disabled="@(guardandoAbono || MontoIngresado <= 0)" @onclick="ConfirmarAbonoAsync">
+                        @if (guardandoAbono)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                            <span>Guardando...</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-check-circle-fill me-1"></i>
+                            <span>Confirmar Pago ($@MontoIngresado.ToString("N2"))</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 <style>
     .agenda-grid-header,
@@ -286,6 +464,12 @@
     .extra-small {
         font-size: 0.75rem;
     }
+
+    .keypad-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
 </style>
 
 @code {
@@ -295,6 +479,22 @@
 
     private List<AgendaApartadoDto> apartadosMes = new();
     private List<DateTime?> celdasCalendario = new();
+
+    // Estado del modal de abono
+    private AgendaApartadoDto? apartadoSeleccionado;
+    private string metodoPagoSeleccionado = "01=EFECTIVO";
+    private string montoTexto = "";
+    private bool guardandoAbono = false;
+    private string? errorModal;
+
+    // Alertas generales
+    private string? mensajeAlerta;
+    private bool esAlertaError = false;
+
+    private decimal MontoIngresado =>
+        decimal.TryParse(montoTexto, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var val)
+            ? val
+            : 0m;
 
     private List<AgendaApartadoDto> PedidosDiaSeleccionado =>
         apartadosMes.Where(a => a.FechaEntrega?.Date == diaSeleccionado.Date).ToList();
@@ -316,30 +516,14 @@
     {
         celdasCalendario.Clear();
         int diasEnMes = DateTime.DaysInMonth(fechaMesActual.Year, fechaMesActual.Month);
-
-        // Convertir DayOfWeek para que Lunes = 0 ... Domingo = 6
         int primerDiaSemana = ((int)fechaMesActual.DayOfWeek + 6) % 7;
 
-        for (int i = 0; i < primerDiaSemana; i++)
-        {
-            celdasCalendario.Add(null);
-        }
-
-        for (int dia = 1; dia <= diasEnMes; dia++)
-        {
-            celdasCalendario.Add(new DateTime(fechaMesActual.Year, fechaMesActual.Month, dia));
-        }
-
-        while (celdasCalendario.Count % 7 != 0)
-        {
-            celdasCalendario.Add(null);
-        }
+        for (int i = 0; i < primerDiaSemana; i++) celdasCalendario.Add(null);
+        for (int dia = 1; dia <= diasEnMes; dia++) celdasCalendario.Add(new DateTime(fechaMesActual.Year, fechaMesActual.Month, dia));
+        while (celdasCalendario.Count % 7 != 0) celdasCalendario.Add(null);
     }
 
-    private void SeleccionarDia(DateTime dia)
-    {
-        diaSeleccionado = dia;
-    }
+    private void SeleccionarDia(DateTime dia) => diaSeleccionado = dia;
 
     private async Task MesAnterior()
     {
@@ -360,5 +544,98 @@
         fechaMesActual = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         diaSeleccionado = DateTime.Today;
         await CargarMesAsync();
+    }
+
+    // ================= LÓGICA DEL MODAL DE ABONO =================
+    private void AbrirModalAbono(AgendaApartadoDto item)
+    {
+        apartadoSeleccionado = item;
+        metodoPagoSeleccionado = "01=EFECTIVO";
+        montoTexto = "";
+        errorModal = null;
+    }
+
+    private void CerrarModalAbono()
+    {
+        if (guardandoAbono) return;
+        apartadoSeleccionado = null;
+        errorModal = null;
+    }
+
+    private void PresionarTecla(string tecla)
+    {
+        errorModal = null;
+        if (tecla == "." && montoTexto.Contains('.')) return;
+        if (tecla == "." && string.IsNullOrEmpty(montoTexto))
+        {
+            montoTexto = "0.";
+            return;
+        }
+
+        // Limitar a 2 decimales
+        int idxPunto = montoTexto.IndexOf('.');
+        if (idxPunto >= 0 && montoTexto.Length - idxPunto > 2) return;
+
+        montoTexto += tecla;
+    }
+
+    private void BorrarUltimoDigito()
+    {
+        errorModal = null;
+        if (!string.IsNullOrEmpty(montoTexto))
+            montoTexto = montoTexto[..^1];
+    }
+
+    private void LimpiarMonto()
+    {
+        errorModal = null;
+        montoTexto = "";
+    }
+
+    private void LiquidarTotal()
+    {
+        if (apartadoSeleccionado == null) return;
+        errorModal = null;
+        montoTexto = apartadoSeleccionado.Restante.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private async Task ConfirmarAbonoAsync()
+    {
+        if (apartadoSeleccionado == null) return;
+
+        decimal monto = MontoIngresado;
+        if (monto <= 0)
+        {
+            errorModal = "Ingresa un monto mayor a $0.00.";
+            return;
+        }
+
+        if (monto > apartadoSeleccionado.Restante)
+        {
+            errorModal = $"El monto no puede ser mayor al restante (${apartadoSeleccionado.Restante:N2}).";
+            return;
+        }
+
+        guardandoAbono = true;
+        errorModal = null;
+
+        var resultado = await AgendaService.RegistrarAbonoApartadoAsync(
+            apartadoSeleccionado.Folio,
+            monto,
+            metodoPagoSeleccionado);
+
+        guardandoAbono = false;
+
+        if (resultado.Exito)
+        {
+            apartadoSeleccionado = null;
+            esAlertaError = false;
+            mensajeAlerta = resultado.Mensaje;
+            await CargarMesAsync();
+        }
+        else
+        {
+            errorModal = resultado.Mensaje;
+        }
     }
 }

@@ -102,7 +102,7 @@ namespace JaegerSoft
             this.cmbAlmacenDestino.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.cmbAlmacenDestino.FormattingEnabled = true;
             this.cmbAlmacenDestino.Location = new System.Drawing.Point(1167, 14);
-            this.cmbAlmacenDestino.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbAlmacenDestino.Margin = new System.Windows.Forms.Padding(4);
             this.cmbAlmacenDestino.Name = "cmbAlmacenDestino";
             this.cmbAlmacenDestino.Size = new System.Drawing.Size(174, 25);
             this.cmbAlmacenDestino.TabIndex = 82;
@@ -111,7 +111,7 @@ namespace JaegerSoft
             // 
             this.txtFolio.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtFolio.Location = new System.Drawing.Point(146, 14);
-            this.txtFolio.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtFolio.Margin = new System.Windows.Forms.Padding(4);
             this.txtFolio.Name = "txtFolio";
             this.txtFolio.Size = new System.Drawing.Size(186, 25);
             this.txtFolio.TabIndex = 0;
@@ -159,7 +159,7 @@ namespace JaegerSoft
             // 
             this.textBox1.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.textBox1.Location = new System.Drawing.Point(491, 55);
-            this.textBox1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.textBox1.Margin = new System.Windows.Forms.Padding(4);
             this.textBox1.Name = "textBox1";
             this.textBox1.Size = new System.Drawing.Size(116, 25);
             this.textBox1.TabIndex = 2;
@@ -172,7 +172,7 @@ namespace JaegerSoft
             this.button1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.button1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.button1.Location = new System.Drawing.Point(1435, 26);
-            this.button1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.button1.Margin = new System.Windows.Forms.Padding(4);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(128, 59);
             this.button1.TabIndex = 57;
@@ -195,7 +195,7 @@ namespace JaegerSoft
             // txtVenta
             // 
             this.txtVenta.Location = new System.Drawing.Point(1036, 39);
-            this.txtVenta.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtVenta.Margin = new System.Windows.Forms.Padding(4);
             this.txtVenta.Name = "txtVenta";
             this.txtVenta.Size = new System.Drawing.Size(93, 25);
             this.txtVenta.TabIndex = 54;
@@ -216,7 +216,7 @@ namespace JaegerSoft
             // txtCosto
             // 
             this.txtCosto.Location = new System.Drawing.Point(931, 39);
-            this.txtCosto.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtCosto.Margin = new System.Windows.Forms.Padding(4);
             this.txtCosto.Name = "txtCosto";
             this.txtCosto.Size = new System.Drawing.Size(93, 25);
             this.txtCosto.TabIndex = 53;
@@ -238,7 +238,7 @@ namespace JaegerSoft
             // txtCantidad
             // 
             this.txtCantidad.Location = new System.Drawing.Point(838, 39);
-            this.txtCantidad.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtCantidad.Margin = new System.Windows.Forms.Padding(4);
             this.txtCantidad.Name = "txtCantidad";
             this.txtCantidad.Size = new System.Drawing.Size(81, 25);
             this.txtCantidad.TabIndex = 52;
@@ -249,7 +249,7 @@ namespace JaegerSoft
             // txtNombre
             // 
             this.txtNombre.Location = new System.Drawing.Point(303, 39);
-            this.txtNombre.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtNombre.Margin = new System.Windows.Forms.Padding(4);
             this.txtNombre.Name = "txtNombre";
             this.txtNombre.ReadOnly = true;
             this.txtNombre.Size = new System.Drawing.Size(524, 25);
@@ -259,7 +259,7 @@ namespace JaegerSoft
             // txtID
             // 
             this.txtID.Location = new System.Drawing.Point(14, 39);
-            this.txtID.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtID.Margin = new System.Windows.Forms.Padding(4);
             this.txtID.Name = "txtID";
             this.txtID.Size = new System.Drawing.Size(174, 25);
             this.txtID.TabIndex = 3;
@@ -320,7 +320,7 @@ namespace JaegerSoft
             this.dataGridView1.EnableHeadersVisualStyles = false;
             this.dataGridView1.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(60)))), ((int)(((byte)(60)))), ((int)(((byte)(60)))));
             this.dataGridView1.Location = new System.Drawing.Point(14, 229);
-            this.dataGridView1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dataGridView1.Margin = new System.Windows.Forms.Padding(4);
             this.dataGridView1.MultiSelect = false;
             this.dataGridView1.Name = "dataGridView1";
             this.dataGridView1.ReadOnly = true;
@@ -406,7 +406,7 @@ namespace JaegerSoft
             // 
             this.dateTimePicker1.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.dateTimePicker1.Location = new System.Drawing.Point(83, 55);
-            this.dateTimePicker1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dateTimePicker1.Margin = new System.Windows.Forms.Padding(4);
             this.dateTimePicker1.Name = "dateTimePicker1";
             this.dateTimePicker1.Size = new System.Drawing.Size(249, 25);
             this.dateTimePicker1.TabIndex = 1;
@@ -423,12 +423,13 @@ namespace JaegerSoft
             this.label10.Size = new System.Drawing.Size(272, 19);
             this.label10.TabIndex = 71;
             this.label10.Text = "Borrar item = Seleccionar fila + tecla Supr";
+            this.label10.Click += new System.EventHandler(this.label10_Click);
             // 
             // button5
             // 
             this.button5.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.button5.Location = new System.Drawing.Point(630, 12);
-            this.button5.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.button5.Margin = new System.Windows.Forms.Padding(4);
             this.button5.Name = "button5";
             this.button5.Size = new System.Drawing.Size(140, 37);
             this.button5.TabIndex = 72;
@@ -453,7 +454,7 @@ namespace JaegerSoft
             this.rdCredito.AutoSize = true;
             this.rdCredito.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.rdCredito.Location = new System.Drawing.Point(105, 26);
-            this.rdCredito.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.rdCredito.Margin = new System.Windows.Forms.Padding(4);
             this.rdCredito.Name = "rdCredito";
             this.rdCredito.Size = new System.Drawing.Size(75, 19);
             this.rdCredito.TabIndex = 74;
@@ -466,7 +467,7 @@ namespace JaegerSoft
             this.rdContado.Checked = true;
             this.rdContado.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.rdContado.Location = new System.Drawing.Point(12, 26);
-            this.rdContado.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.rdContado.Margin = new System.Windows.Forms.Padding(4);
             this.rdContado.Name = "rdContado";
             this.rdContado.Size = new System.Drawing.Size(82, 19);
             this.rdContado.TabIndex = 75;
@@ -481,9 +482,9 @@ namespace JaegerSoft
             this.groupBox1.Controls.Add(this.rdCredito);
             this.groupBox1.ForeColor = System.Drawing.Color.White;
             this.groupBox1.Location = new System.Drawing.Point(1131, 45);
-            this.groupBox1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.groupBox1.Margin = new System.Windows.Forms.Padding(4);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Padding = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.groupBox1.Padding = new System.Windows.Forms.Padding(4);
             this.groupBox1.Size = new System.Drawing.Size(210, 58);
             this.groupBox1.TabIndex = 76;
             this.groupBox1.TabStop = false;
@@ -558,7 +559,7 @@ namespace JaegerSoft
             // txtMenudeo
             // 
             this.txtMenudeo.Location = new System.Drawing.Point(1141, 39);
-            this.txtMenudeo.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtMenudeo.Margin = new System.Windows.Forms.Padding(4);
             this.txtMenudeo.Name = "txtMenudeo";
             this.txtMenudeo.Size = new System.Drawing.Size(116, 25);
             this.txtMenudeo.TabIndex = 56;
@@ -568,7 +569,7 @@ namespace JaegerSoft
             // 
             this.button4.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.button4.Location = new System.Drawing.Point(196, 33);
-            this.button4.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.button4.Margin = new System.Windows.Forms.Padding(4);
             this.button4.Name = "button4";
             this.button4.Size = new System.Drawing.Size(93, 37);
             this.button4.TabIndex = 70;
@@ -581,7 +582,7 @@ namespace JaegerSoft
             this.button2.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.button2.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
             this.button2.Location = new System.Drawing.Point(14, 761);
-            this.button2.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.button2.Margin = new System.Windows.Forms.Padding(4);
             this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(233, 78);
             this.button2.TabIndex = 69;
@@ -592,7 +593,7 @@ namespace JaegerSoft
             // button3
             // 
             this.button3.Location = new System.Drawing.Point(0, 0);
-            this.button3.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.button3.Margin = new System.Windows.Forms.Padding(4);
             this.button3.Name = "button3";
             this.button3.Size = new System.Drawing.Size(88, 30);
             this.button3.TabIndex = 85;
@@ -615,7 +616,7 @@ namespace JaegerSoft
             this.panelHeader.Controls.Add(this.lblAlmacenDestino);
             this.panelHeader.Controls.Add(this.cmbAlmacenDestino);
             this.panelHeader.Location = new System.Drawing.Point(0, 0);
-            this.panelHeader.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.panelHeader.Margin = new System.Windows.Forms.Padding(4);
             this.panelHeader.Name = "panelHeader";
             this.panelHeader.Size = new System.Drawing.Size(1589, 105);
             this.panelHeader.TabIndex = 86;
@@ -640,7 +641,7 @@ namespace JaegerSoft
             this.panelInput.Controls.Add(this.txtVenta);
             this.panelInput.Controls.Add(this.txtCosto);
             this.panelInput.Location = new System.Drawing.Point(0, 111);
-            this.panelInput.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.panelInput.Margin = new System.Windows.Forms.Padding(4);
             this.panelInput.Name = "panelInput";
             this.panelInput.Size = new System.Drawing.Size(1589, 92);
             this.panelInput.TabIndex = 87;
@@ -663,7 +664,7 @@ namespace JaegerSoft
             this.Controls.Add(this.label8);
             this.Controls.Add(this.button3);
             this.Controls.Add(this.dataGridView1);
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "frmAgregarPoliza";
             this.Text = "Captura de Compra / Póliza de Inventario";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;

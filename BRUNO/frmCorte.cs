@@ -16,7 +16,8 @@ namespace JaegerSoft
         double mas = 0;           // Únicamente ventas en efectivo
         double entradas = 0;      // "Entrada en caja por concepto..."
         double salidas = 0;       // "Salida en caja por concepto..."
-        double cancelaciones = 0; // Movimientos con "Cancelacion"
+        double cancelacionesEfectivo = 0; // Solo cancelaciones en efectivo
+        double cancelacionesOtros = 0;    // Cancelaciones con método distinto a efectivo (tarjeta, transferencia, vales...)
         double tarjeta = 0;
         double trans = 0;
         double otros = 0;         // Nueva variable para los demás métodos de pago
@@ -66,6 +67,32 @@ namespace JaegerSoft
         {
             if (!EsCeldaValida(dgvSalidas, e)) return;
             if (dgvSalidas.Columns[e.ColumnIndex].Name == "Monto")
+            {
+                if (e.Value != null && decimal.TryParse(e.Value.ToString(), out decimal value))
+                {
+                    e.Value = value.ToString("C2");
+                    e.FormattingApplied = true;
+                }
+            }
+        }
+
+        private void dgvCancelEfectivo_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (!EsCeldaValida(dgvCancelEfectivo, e)) return;
+            if (dgvCancelEfectivo.Columns[e.ColumnIndex].Name == "Monto")
+            {
+                if (e.Value != null && decimal.TryParse(e.Value.ToString(), out decimal value))
+                {
+                    e.Value = value.ToString("C2");
+                    e.FormattingApplied = true;
+                }
+            }
+        }
+
+        private void dgvCancelOtros_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (!EsCeldaValida(dgvCancelOtros, e)) return;
+            if (dgvCancelOtros.Columns[e.ColumnIndex].Name == "Monto")
             {
                 if (e.Value != null && decimal.TryParse(e.Value.ToString(), out decimal value))
                 {
@@ -210,7 +237,7 @@ namespace JaegerSoft
                 porcentaje = Convert.ToDecimal(reader[0].ToString());
             }
             reader.Close();
-            lblComision.Text = $"{porcentaje:F2}% Comisión:";
+            lblComision.Text = $"- {porcentaje:F2}% Comisión:";
 
             cmd = new SqlCommand("select * from Fech where Id=1;", conectar);
             reader = cmd.ExecuteReader();
@@ -221,7 +248,7 @@ namespace JaegerSoft
             }
             reader.Close();
 
-            // 1. EFECTIVO (Solo ventas y cancelaciones, sin Apertura, Entradas ni Salidas)
+            // 1. EFECTIVO (Solo ventas, SIN cancelaciones, SIN Apertura/Entradas/Salidas)
             ds = new DataSet();
             da = new SqlDataAdapter(@"
             SELECT * FROM Corte 
@@ -229,10 +256,38 @@ namespace JaegerSoft
               AND Concepto NOT LIKE 'Abono%' 
               AND Concepto <> 'APERTURA DE CAJA'
               AND Concepto NOT LIKE 'Entrada en caja por concepto%' 
-              AND Concepto NOT LIKE 'Salida en caja por concepto%';", conectar);
+              AND Concepto NOT LIKE 'Salida en caja por concepto%'
+              AND Concepto NOT LIKE 'Cancelacion%'
+              AND Concepto NOT LIKE 'Cancelación%';", conectar);
             da.Fill(ds, "Id");
             dgvCorte.DataSource = ds.Tables["Id"];
             dgvCorte.Columns[0].Visible = false;
+
+            // 1.b CANCELACIONES EN EFECTIVO
+            ds = new DataSet();
+            da = new SqlDataAdapter(@"
+            SELECT * FROM Corte 
+            WHERE Pago IS NOT NULL 
+              AND LTRIM(RTRIM(Pago)) <> ''
+              AND (UPPER(Pago) IN ('01=EFECTIVO', 'EFECTIVO') OR UPPER(Pago) LIKE '%EFECTIVO%' OR UPPER(Pago) LIKE '%01=%')
+              AND (Concepto LIKE 'Cancelacion%' OR Concepto LIKE 'Cancelación%');", conectar);
+            da.Fill(ds, "CancelEfectivo");
+            dgvCancelEfectivo.DataSource = ds.Tables["CancelEfectivo"];
+            dgvCancelEfectivo.Columns[0].Visible = false;
+
+            // 1.c CANCELACIONES CON OTRO MÉTODO (tarjeta, transferencia, vales, cheque...)
+            //     Cualquier cancelación que no sea en efectivo y que sí tenga método registrado.
+            ds = new DataSet();
+            da = new SqlDataAdapter(@"
+            SELECT * FROM Corte 
+            WHERE Pago IS NOT NULL 
+              AND LTRIM(RTRIM(Pago)) <> ''
+              AND UPPER(Pago) NOT LIKE '%EFECTIVO%' 
+              AND UPPER(Pago) NOT LIKE '%01=%'
+              AND (Concepto LIKE 'Cancelacion%' OR Concepto LIKE 'Cancelación%');", conectar);
+            da.Fill(ds, "CancelOtros");
+            dgvCancelOtros.DataSource = ds.Tables["CancelOtros"];
+            dgvCancelOtros.Columns[0].Visible = false;
 
             // 1.1 ENTRADAS (Incluye APERTURA DE CAJA y Entradas manuales)
             ds = new DataSet();
@@ -253,23 +308,42 @@ namespace JaegerSoft
             dgvSalidas.DataSource = ds.Tables["Salidas"];
             dgvSalidas.Columns[0].Visible = false;
 
-            // 2. TARJETAS
+            // 2. TARJETAS (excluye cancelaciones, que van en su propio grid)
             ds = new DataSet();
-            da = new SqlDataAdapter("select * from Corte where (Pago='04=TARJETA DE CREDITO' or Pago='28=TARJETA DE DEBITO' or Pago='Tarjeta') AND Concepto NOT LIKE 'Abono%';", conectar);
+            da = new SqlDataAdapter(@"
+            SELECT * FROM Corte 
+            WHERE (Pago='04=TARJETA DE CREDITO' OR Pago='28=TARJETA DE DEBITO' OR Pago='Tarjeta') 
+              AND Concepto NOT LIKE 'Abono%'
+              AND Concepto NOT LIKE 'Cancelacion%'
+              AND Concepto NOT LIKE 'Cancelación%';", conectar);
             da.Fill(ds, "Id");
             dataGridView3.DataSource = ds.Tables["Id"];
             dataGridView3.Columns[0].Visible = false;
 
-            // 3. TRANSFERENCIAS
+            // 3. TRANSFERENCIAS (sin cancelaciones ni abonos)
             ds = new DataSet();
-            da = new SqlDataAdapter("select * from Corte where (Pago='03=TRANFERENCIA ELECTRONICA DE FONDOS' OR Pago = 'Transferencia') AND Concepto NOT LIKE 'Abono%';", conectar);
+            da = new SqlDataAdapter(@"
+            SELECT * FROM Corte 
+            WHERE (Pago='03=TRANFERENCIA ELECTRONICA DE FONDOS' OR Pago = 'Transferencia') 
+              AND Concepto NOT LIKE 'Abono%'
+              AND Concepto NOT LIKE 'Cancelacion%'
+              AND Concepto NOT LIKE 'Cancelación%';", conectar);
             da.Fill(ds, "Id");
             dataGridView4.DataSource = ds.Tables["Id"];
             dataGridView4.Columns[0].Visible = false;
 
-            // 4. OTROS PAGOS
+            // 4. OTROS PAGOS (solo ventas/abonos válidos: sin cancelaciones y con método de pago real)
             ds = new DataSet();
-            da = new SqlDataAdapter("select * from Corte where Pago NOT IN ('01=EFECTIVO','Transferencia', 'Tarjeta','Efectivo','04=TARJETA DE CREDITO', '28=TARJETA DE DEBITO', '03=TRANFERENCIA ELECTRONICA DE FONDOS') AND Concepto NOT LIKE 'Abono%' AND Concepto NOT LIKE 'Entrada en caja por concepto%' AND Concepto NOT LIKE 'Salida en caja por concepto%';", conectar);
+            da = new SqlDataAdapter(@"
+            SELECT * FROM Corte 
+            WHERE Pago NOT IN ('01=EFECTIVO','Transferencia', 'Tarjeta','Efectivo','04=TARJETA DE CREDITO', '28=TARJETA DE DEBITO', '03=TRANFERENCIA ELECTRONICA DE FONDOS') 
+              AND Pago IS NOT NULL 
+              AND LTRIM(RTRIM(Pago)) <> ''
+              AND Concepto NOT LIKE 'Abono%' 
+              AND Concepto NOT LIKE 'Entrada en caja por concepto%' 
+              AND Concepto NOT LIKE 'Salida en caja por concepto%'
+              AND Concepto NOT LIKE 'Cancelacion%'
+              AND Concepto NOT LIKE 'Cancelación%';", conectar);
             da.Fill(ds, "Id");
             dgvOtrosPagos.DataSource = ds.Tables["Id"];
             dgvOtrosPagos.Columns[0].Visible = false;
@@ -357,25 +431,35 @@ namespace JaegerSoft
             // ======================================================================
             // CÁLCULOS DE MONTOS
             // ======================================================================
-            // Efectivo (Cancelaciones y Ventas en Efectivo)
+            // Efectivo: SOLO ventas (dgvCorte ya no trae cancelaciones)
             for (int i = 0; i < dgvCorte.RowCount; i++)
             {
                 if (dgvCorte.Rows[i].IsNewRow) continue;
                 if (dgvCorte[2, i].Value != null && dgvCorte[2, i].Value != DBNull.Value)
                 {
                     double valorNumerico = Convert.ToDouble(dgvCorte[2, i].Value);
-                    string concepto = dgvCorte[1, i].Value?.ToString().Trim() ?? "";
+                    if (valorNumerico > 0) mas += valorNumerico;
+                    else if (valorNumerico < 0) salidas += Math.Abs(valorNumerico);
+                }
+            }
 
-                    if (concepto.IndexOf("Cancelacion", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        concepto.IndexOf("Cancelación", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        cancelaciones += Math.Abs(valorNumerico);
-                    }
-                    else
-                    {
-                        if (valorNumerico > 0) mas += valorNumerico;
-                        else if (valorNumerico < 0) salidas += Math.Abs(valorNumerico);
-                    }
+            // Cancelaciones en Efectivo
+            for (int i = 0; i < dgvCancelEfectivo.RowCount; i++)
+            {
+                if (dgvCancelEfectivo.Rows[i].IsNewRow) continue;
+                if (dgvCancelEfectivo[2, i].Value != null && dgvCancelEfectivo[2, i].Value != DBNull.Value)
+                {
+                    cancelacionesEfectivo += Math.Abs(Convert.ToDouble(dgvCancelEfectivo[2, i].Value));
+                }
+            }
+
+            // Cancelaciones con método distinto a efectivo
+            for (int i = 0; i < dgvCancelOtros.RowCount; i++)
+            {
+                if (dgvCancelOtros.Rows[i].IsNewRow) continue;
+                if (dgvCancelOtros[2, i].Value != null && dgvCancelOtros[2, i].Value != DBNull.Value)
+                {
+                    cancelacionesOtros += Math.Abs(Convert.ToDouble(dgvCancelOtros[2, i].Value));
                 }
             }
 
@@ -408,13 +492,13 @@ namespace JaegerSoft
                 }
             }
 
-            // Tarjetas
+            // Tarjetas (ventas, sin cancelaciones)
             for (int i = 0; i < dataGridView3.RowCount; i++)
             {
                 if (dataGridView3.Rows[i].IsNewRow) continue;
                 if (dataGridView3[2, i].Value != null && dataGridView3[2, i].Value != DBNull.Value)
                 {
-                    tarjeta += Convert.ToSingle(dataGridView3[2, i].Value);
+                    tarjeta += Convert.ToDouble(dataGridView3[2, i].Value);
                 }
             }
 
@@ -424,7 +508,7 @@ namespace JaegerSoft
                 if (dataGridView4.Rows[i].IsNewRow) continue;
                 if (dataGridView4[2, i].Value != null && dataGridView4[2, i].Value != DBNull.Value)
                 {
-                    trans += Convert.ToSingle(dataGridView4[2, i].Value);
+                    trans += Convert.ToDouble(dataGridView4[2, i].Value);
                 }
             }
 
@@ -434,7 +518,7 @@ namespace JaegerSoft
                 if (dgvOtrosPagos.Rows[i].IsNewRow) continue;
                 if (dgvOtrosPagos[2, i].Value != null && dgvOtrosPagos[2, i].Value != DBNull.Value)
                 {
-                    otros += Convert.ToSingle(dgvOtrosPagos[2, i].Value);
+                    otros += Convert.ToDouble(dgvOtrosPagos[2, i].Value);
                 }
             }
 
@@ -456,19 +540,19 @@ namespace JaegerSoft
                     if (tipoPago.Contains("EFECTIVO") || tipoPago.Contains("01="))
                     {
                         if (valorNumerico < 0) salidas += Math.Abs(valorNumerico);
-                        else if (valorNumerico > 0) mas += Convert.ToSingle(valorNumerico);
+                        else if (valorNumerico > 0) mas += Convert.ToDouble(valorNumerico);
                     }
                     else if (tipoPago.Contains("TARJETA") || tipoPago.Contains("04=") || tipoPago.Contains("28="))
                     {
-                        tarjeta += Convert.ToSingle(valorNumerico);
+                        tarjeta += Convert.ToDouble(valorNumerico);
                     }
                     else if (tipoPago.Contains("TRANFERENCIA") || tipoPago.Contains("TRANSFERENCIA") || tipoPago.Contains("03="))
                     {
-                        trans += Convert.ToSingle(valorNumerico);
+                        trans += Convert.ToDouble(valorNumerico);
                     }
                     else
                     {
-                        otros += Convert.ToSingle(valorNumerico);
+                        otros += Convert.ToDouble(valorNumerico);
                     }
                 }
             }
@@ -549,30 +633,37 @@ namespace JaegerSoft
 
             // --- Sección de control de efectivo físico ---
             lblApertura.Text = $"{apertura:C}";
-            lblCorte.Text = $"{mas:C}";               // Ventas en efectivo
+            lblCorte.Text = $"{mas:C}";               // + Ventas Efectivo
             lblEntrada.Text = $"{entradas:C}";        // "Entrada en caja por concepto..."
             lblSalida.Text = $"{salidas:C}";          // "Salida en caja por concepto..."
-            lblCancelaciones.Text = $"{cancelaciones:C}"; // "Cancelacion"
+            lblCancelEfectivo.Text = $"{cancelacionesEfectivo:C}";
+            lblCancelOtros.Text = $"{cancelacionesOtros:C}";
 
-            double efectivoEnCaja = apertura + mas + entradas - salidas - cancelaciones;
+            // Solo las cancelaciones en efectivo afectan la caja física
+            double efectivoEnCaja = apertura + mas + entradas - salidas - cancelacionesEfectivo;
             lblECaja.Text = $"{efectivoEnCaja:C}";
 
-            // --- Desglose de métodos de pago ---
+            // --- Desglose de métodos de pago (bloque A: cuadre de ventas) ---
             decimal factorPorcentaje = porcentaje / 100m;
-            decimal factorRestante = 1m - factorPorcentaje;
 
-            decimal tarjetaSinComision = (decimal)tarjeta * factorRestante;
             decimal comisionTarjeta = (decimal)tarjeta * factorPorcentaje;
 
-            lblCredito.Text = $"{tarjetaSinComision:C2}";
-            lbl5por.Text = $"{comisionTarjeta:C2}";
+            lblCredito.Text = $"{tarjeta:C2}";          // + Ventas Tarjetas (bruto)
+            lbl5por.Text = $"{comisionTarjeta:C2}";     // - Comisión % (el signo va en el título)
             lblTrans.Text = $"{trans:C}";
             lblOtros.Text = $"{otros:C}";
 
-            // --- FÓRMULAS SOLICITADAS ---
-            decimal tn = Convert.ToDecimal(mas) + tarjetaSinComision + comisionTarjeta + Convert.ToDecimal(trans) + Convert.ToDecimal(otros);
+            // --- FÓRMULAS VALIDADAS ---
+            decimal tn = Convert.ToDecimal(mas)
+                       - Convert.ToDecimal(cancelacionesEfectivo)
+                       + Convert.ToDecimal(tarjeta)
+                       - comisionTarjeta
+                       + Convert.ToDecimal(trans)
+                       + Convert.ToDecimal(otros)
+                       - Convert.ToDecimal(cancelacionesOtros);
+
             decimal subtotal = tn / 1.16m;
-            decimal iva = tn * 0.16m;
+            decimal iva = tn - subtotal;
 
             lblNoIva.Text = $"{subtotal:C2}";
             lblIVA.Text = $"{iva:C2}";
@@ -590,6 +681,8 @@ namespace JaegerSoft
             EstilizarDataGridView(this.dgvCorte);
             EstilizarDataGridView(this.dgvEntradas);
             EstilizarDataGridView(this.dgvSalidas);
+            EstilizarDataGridView(this.dgvCancelEfectivo);
+            EstilizarDataGridView(this.dgvCancelOtros);
             EstilizarDataGridView(this.dgvOtrosPagos);
             EstilizarDataGridView(this.dataGridView5);
             EstilizarDataGridView(this.dataGridView1);
@@ -615,6 +708,26 @@ namespace JaegerSoft
                 if (row.IsNewRow) continue;
                 tieneMovimientos = true;
                 break;
+            }
+
+            if (!tieneMovimientos)
+            {
+                foreach (DataGridViewRow row in dgvCancelEfectivo.Rows)
+                {
+                    if (row.IsNewRow) continue;
+                    tieneMovimientos = true;
+                    break;
+                }
+            }
+
+            if (!tieneMovimientos)
+            {
+                foreach (DataGridViewRow row in dgvCancelOtros.Rows)
+                {
+                    if (row.IsNewRow) continue;
+                    tieneMovimientos = true;
+                    break;
+                }
             }
 
             // Revisar si hay entradas reales (distintas a APERTURA DE CAJA)
@@ -771,6 +884,18 @@ namespace JaegerSoft
                 cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvCorte[1, i].Value.ToString() + "','" + dgvCorte[2, i].Value.ToString() + "','" + folio + "','" + dgvCorte[4, i].Value.ToString() + "');", conectar);
                 cmd.ExecuteNonQuery();
             }
+            for (int i = 0; i < dgvCancelEfectivo.RowCount; i++)
+            {
+                if (dgvCancelEfectivo.Rows[i].IsNewRow) continue;
+                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvCancelEfectivo[1, i].Value.ToString() + "','" + dgvCancelEfectivo[2, i].Value.ToString() + "','" + folio + "','" + dgvCancelEfectivo[4, i].Value.ToString() + "');", conectar);
+                cmd.ExecuteNonQuery();
+            }
+            for (int i = 0; i < dgvCancelOtros.RowCount; i++)
+            {
+                if (dgvCancelOtros.Rows[i].IsNewRow) continue;
+                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvCancelOtros[1, i].Value.ToString() + "','" + dgvCancelOtros[2, i].Value.ToString() + "','" + folio + "','" + dgvCancelOtros[4, i].Value.ToString() + "');", conectar);
+                cmd.ExecuteNonQuery();
+            }
             for (int i = 0; i < dgvEntradas.RowCount; i++)
             {
                 if (dgvEntradas.Rows[i].IsNewRow) continue;
@@ -802,8 +927,11 @@ namespace JaegerSoft
                 cmd.ExecuteNonQuery();
             }
 
-            double totalSalidasHistorico = -(salidas + cancelaciones);
-            cmd = new SqlCommand("INSERT INTO histocortes(Id,Monto,Fecha,Mas,Menos,Tarjeta,utilidad,inversion) VALUES ('" + folio + "','" + lblTotal.Text + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + (apertura + mas + entradas) + "','" + totalSalidasHistorico + "','" + tarjeta + "','" + utilidad + "','" + inversion + "');", conectar);
+            // Historial: Monto se guarda NUMÉRICO (antes se guardaba "$9,452.00" y rompía los SUM),
+            // y Menos solo contempla salidas + cancelaciones en efectivo (lo que realmente salió del cajón).
+            double totalSalidasHistorico = -(salidas + cancelacionesEfectivo);
+            string montoHistorico = Convert.ToDouble(GetNumericValue(lblTotal.Text)).ToString("0.00", CultureInfo.InvariantCulture);
+            cmd = new SqlCommand("INSERT INTO histocortes(Id,Monto,Fecha,Mas,Menos,Tarjeta,utilidad,inversion) VALUES ('" + folio + "','" + montoHistorico + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + (apertura + mas + entradas) + "','" + totalSalidasHistorico + "','" + tarjeta + "','" + utilidad + "','" + inversion + "');", conectar);
             cmd.ExecuteNonQuery();
             folio++;
             cmd = new SqlCommand("UPDATE Folios set Numero=" + folio + " where Folio='Corte';", conectar);
@@ -828,20 +956,28 @@ namespace JaegerSoft
                 // TICKET 1: Resumen Financiero
                 if (impResumen)
                 {
+                    // Los importes se envían SIEMPRE en positivo: el signo (+/-/=) ya va en el título.
                     Dictionary<string, double> totales = new Dictionary<string, double>();
-                    totales.Add("Apertura Caja", Convert.ToDouble(GetNumericValue(lblApertura.Text)));
-                    totales.Add("Efectivo", Convert.ToDouble(GetNumericValue(lblCorte.Text)));
-                    totales.Add("Entradas", Convert.ToDouble(GetNumericValue(lblEntrada.Text)));
-                    totales.Add("Salidas", Convert.ToDouble(GetNumericValue(lblSalida.Text)));
-                    totales.Add("Cancelaciones", Convert.ToDouble(GetNumericValue(lblCancelaciones.Text)));
-                    totales.Add("Efectivo en Caja", Convert.ToDouble(GetNumericValue(lblECaja.Text)));
-                    totales.Add("Tarjetas", Convert.ToDouble(GetNumericValue(lblCredito.Text)));
-                    totales.Add("Comision", Convert.ToDouble(GetNumericValue(lbl5por.Text)));
-                    totales.Add("Transferencias", Convert.ToDouble(GetNumericValue(lblTrans.Text)));
-                    totales.Add("Otros Pagos", Convert.ToDouble(GetNumericValue(lblOtros.Text)));
-                    totales.Add("Sin IVA", Convert.ToDouble(GetNumericValue(lblNoIva.Text)));
-                    totales.Add("IVA", Convert.ToDouble(GetNumericValue(lblIVA.Text)));
-                    totales.Add("Total", Convert.ToDouble(GetNumericValue(lblTotal.Text)));
+
+                    // Sección 1: control de efectivo físico (arqueo)
+                    totales.Add("+ Apertura de Caja", Convert.ToDouble(GetNumericValue(lblApertura.Text)));
+                    totales.Add("+ Entradas de Caja", Convert.ToDouble(GetNumericValue(lblEntrada.Text)));
+                    totales.Add("- Salidas de Caja", Math.Abs(Convert.ToDouble(GetNumericValue(lblSalida.Text))));
+                    totales.Add("= Efectivo en Caja", Convert.ToDouble(GetNumericValue(lblECaja.Text)));
+
+                    // Sección 2: cuadre de ventas totales (8 rubros validados)
+                    totales.Add("+ Ventas Efectivo", Convert.ToDouble(GetNumericValue(lblCorte.Text)));
+                    totales.Add("- Cancelaciones Efectivo", Math.Abs(Convert.ToDouble(GetNumericValue(lblCancelEfectivo.Text))));
+                    totales.Add("+ Ventas Tarjetas", Convert.ToDouble(GetNumericValue(lblCredito.Text)));
+                    totales.Add($"- Comisión ({porcentaje:F2}%)", Math.Abs(Convert.ToDouble(GetNumericValue(lbl5por.Text))));
+                    totales.Add("+ Ventas Transferencia", Convert.ToDouble(GetNumericValue(lblTrans.Text)));
+                    totales.Add("+ Otros Pagos", Convert.ToDouble(GetNumericValue(lblOtros.Text)));
+                    totales.Add("- Cancelaciones Otros", Math.Abs(Convert.ToDouble(GetNumericValue(lblCancelOtros.Text))));
+                    totales.Add("= Ventas Totales", Convert.ToDouble(GetNumericValue(lblTotal.Text)));
+
+                    // Desglose fiscal
+                    totales.Add("Subtotal (Sin IVA)", Convert.ToDouble(GetNumericValue(lblNoIva.Text)));
+                    totales.Add("IVA (16%)", Convert.ToDouble(GetNumericValue(lblIVA.Text)));
 
                     TicketPrinter ticketResumen = new TicketPrinter(encabezados, Conexion.pieDeTicket, Conexion.logoPath, productos, "", "", "", total, true, totales);
                     ticketResumen.ImprimirTicket();
@@ -940,6 +1076,16 @@ namespace JaegerSoft
                 if (dgvCorte.Rows[i].IsNewRow) continue;
                 ticket.AddItem("1", dgvCorte[1, i].Value.ToString(), "   $" + dgvCorte[2, i].Value.ToString());
             }
+            for (int i = 0; i < dgvCancelEfectivo.RowCount; i++)
+            {
+                if (dgvCancelEfectivo.Rows[i].IsNewRow) continue;
+                ticket.AddItem("1", dgvCancelEfectivo[1, i].Value.ToString(), "   $" + dgvCancelEfectivo[2, i].Value.ToString());
+            }
+            for (int i = 0; i < dgvCancelOtros.RowCount; i++)
+            {
+                if (dgvCancelOtros.Rows[i].IsNewRow) continue;
+                ticket.AddItem("1", dgvCancelOtros[1, i].Value.ToString(), "   $" + dgvCancelOtros[2, i].Value.ToString());
+            }
             for (int i = 0; i < dgvEntradas.RowCount; i++)
             {
                 if (dgvEntradas.Rows[i].IsNewRow) continue;
@@ -950,12 +1096,17 @@ namespace JaegerSoft
                 if (dgvSalidas.Rows[i].IsNewRow) continue;
                 ticket.AddItem("1", dgvSalidas[1, i].Value.ToString(), "   $" + dgvSalidas[2, i].Value.ToString());
             }
-            ticket.AddTotal("Efectivo", lblCorte.Text);
-            ticket.AddTotal("Tarjetas", lblCredito.Text);
-            ticket.AddTotal("Entradas", lblEntrada.Text);
-            ticket.AddTotal("Salidas", lblSalida.Text);
-            ticket.AddTotal("Cancelaciones", lblCancelaciones.Text);
-            ticket.AddTotal("Total", lblTotal.Text);
+            ticket.AddTotal("+ Apertura de Caja", lblApertura.Text);
+            ticket.AddTotal("+ Ventas Efectivo", lblCorte.Text);
+            ticket.AddTotal("- Cancelaciones Efectivo", lblCancelEfectivo.Text);
+            ticket.AddTotal("+ Entradas de Caja", lblEntrada.Text);
+            ticket.AddTotal("- Salidas de Caja", lblSalida.Text);
+            ticket.AddTotal("= Efectivo en Caja", lblECaja.Text);
+            ticket.AddTotal("+ Ventas Tarjetas", lblCredito.Text);
+            ticket.AddTotal("+ Ventas Transferencia", lblTrans.Text);
+            ticket.AddTotal("+ Otros Pagos", lblOtros.Text);
+            ticket.AddTotal("- Cancelaciones Otros", lblCancelOtros.Text);
+            ticket.AddTotal("= Ventas Totales", lblTotal.Text);
             MessageBox.Show("CORTE REALIZADO CON EXITO", "EXITO", MessageBoxButtons.OK, MessageBoxIcon.Information);
             this.Close();
         }
@@ -969,5 +1120,4 @@ namespace JaegerSoft
                    && e.ColumnIndex < dgv.Columns.Count;
         }
     }
-
 }

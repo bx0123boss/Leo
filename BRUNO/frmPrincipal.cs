@@ -11,6 +11,9 @@ namespace JaegerSoft
     public partial class frmPrincipal : frmBase
     {
         public static bool IsAgenteBasculaActivo = false;
+
+        public bool IsTunelActivo { get; }
+
         private Process _procesoBascula;
         bool IsServidorActivo = false;
         private Process _procesoWeb;
@@ -19,12 +22,55 @@ namespace JaegerSoft
         public string idUsuario = "";
         public bool IsPuntoB { get; set; } =  false;
         SqlConnection conectar = new SqlConnection(Conexion.CadSQL);
+        private Process _procesoTunel;
+
+        private bool ArrancarTunelCloudflare()
+        {
+            try
+            {
+                string rutaToken = @"C:\Jaeger Soft\cf.txt";
+                if (!File.Exists(rutaToken))
+                    return false;
+
+                string token = File.ReadAllText(rutaToken).Trim();
+                if (string.IsNullOrEmpty(token))
+                {
+                    Console.WriteLine("cf.txt existe pero está vacío. Túnel no iniciado.");
+                    return false;
+                }
+
+                // RUTA AJUSTADA según tu instalación actual
+                string rutaCloudflared = @"C:\Program Files\Cloudflare\cloudflared.exe";
+                if (!File.Exists(rutaCloudflared))
+                {
+                    MessageBox.Show("Error iniciando túnel: No se encontró cloudflared.exe en " + rutaCloudflared);
+                    return false;
+                }
+
+                ProcessStartInfo info = new ProcessStartInfo();
+                info.FileName = rutaCloudflared;
+                info.Arguments = $"tunnel run --token {token}";
+                info.WindowStyle = ProcessWindowStyle.Hidden;
+                info.CreateNoWindow = true;
+                info.UseShellExecute = false;
+                info.WorkingDirectory = Path.GetDirectoryName(rutaCloudflared);
+
+                _procesoTunel = Process.Start(info);
+                return _procesoTunel != null;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error iniciando túnel Cloudflare: " + ex.Message);
+                return false;
+            }
+        }
         public frmPrincipal()
         {
             InitializeComponent();
             this.DoubleBuffered = true; 
             IsServidorActivo = ArrancarServidorWeb();
             IsAgenteBasculaActivo = ArrancarAgenteBascula(false);
+            IsTunelActivo = ArrancarTunelCloudflare();
             pnlMenu.BackColor = Color.Transparent;
             pictureBox1.BackColor = Color.Transparent;
         }
@@ -63,6 +109,28 @@ namespace JaegerSoft
                 Console.WriteLine("Error iniciando agente de báscula: " + ex.Message);
                 return false;
             }
+        }
+        public void DetenerTunel()
+        {
+            try
+            {
+                if (_procesoTunel != null && !_procesoTunel.HasExited)
+                {
+                    _procesoTunel.Kill();
+                    _procesoTunel.WaitForExit(1000);
+                }
+            }
+            catch { }
+
+            // Respaldo: matar cualquier proceso cloudflared que haya quedado
+            try
+            {
+                foreach (var process in System.Diagnostics.Process.GetProcessesByName("cloudflared"))
+                {
+                    process.Kill();
+                }
+            }
+            catch { }
         }
 
         private void frmPrincipal_Load(object sender, EventArgs e)
@@ -361,6 +429,7 @@ namespace JaegerSoft
         private void frmPrincipal_FormClosing(object sender, FormClosingEventArgs e)
         {
             DetenerServidorWeb();
+            DetenerTunel();
             Application.Exit();
         }
 

@@ -1,0 +1,483 @@
+﻿@page "/reporte-ventas"
+@using PuntoVentaWeb.Services
+@using PuntoVentaWeb.Models
+@inject ReporteVentasService _reporteService
+@inject IJSRuntime JS
+
+<div class="container-fluid">
+    <!-- Encabezado y Controles Superiores -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h3 class="mb-0">Reporte de Ventas</h3>
+            <small class="text-muted">Consulta de estatus en tiempo real</small>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-3">
+
+            <!-- Selector de Fecha (Equivalente a dateTimePicker1) -->
+            <div class="input-group" style="width: auto;">
+                <span class="input-group-text"><i class="oi oi-calendar"></i></span>
+                <input type="date" class="form-control"
+                       value="@fechaSeleccionada.ToString("yyyy-MM-dd")"
+                       @onchange="CambiarFecha" />
+            </div>
+
+            <!-- Botón Refrescar -->
+            <button class="btn btn-outline-primary" @onclick="CargarDatos" title="Actualizar datos">
+                <i class="oi oi-reload"></i> Actualizar
+            </button>
+        </div>
+    </div>
+
+    <!-- Tarjetas KPI del Dashboard -->
+    @if (!cargando && listaVentas != null)
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3 col-sm-6">
+                <div class="card shadow-sm border-start border-primary border-4 h-100">
+                    <div class="card-body">
+                        <div class="text-muted small text-uppercase fw-bold">Total Vendido</div>
+                        <div class="fs-4 fw-bold text-primary">@TotalVendido.ToString("C2")</div>
+                        <small class="text-muted">@TicketsActivos tickets activos</small>
+                    </div>
+                </div>
+            </div>
+
+            @if (!consultaVentasB)
+            {
+                <div class="col-md-3 col-sm-6">
+                    <div class="card shadow-sm border-start border-success border-4 h-100">
+                        <div class="card-body">
+                            <div class="text-muted small text-uppercase fw-bold">Efectivo</div>
+                            <div class="fs-4 fw-bold text-success">@TotalEfectivo.ToString("C2")</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <div class="card shadow-sm border-start border-info border-4 h-100">
+                        <div class="card-body">
+                            <div class="text-muted small text-uppercase fw-bold">Tarjeta</div>
+                            <div class="fs-4 fw-bold text-info">@TotalTarjeta.ToString("C2")</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <div class="card shadow-sm border-start border-warning border-4 h-100">
+                        <div class="card-body">
+                            <div class="text-muted small text-uppercase fw-bold">Transferencia</div>
+                            <div class="fs-4 fw-bold text-dark">@TotalTransferencia.ToString("C2")</div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="col-md-3 col-sm-6">
+                    <div class="card shadow-sm border-start border-danger border-4 h-100">
+                        <div class="card-body">
+                            <div class="text-muted small text-uppercase fw-bold">Cancelados</div>
+                            <div class="fs-4 fw-bold text-danger">@TicketsCancelados</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Buscador Instantáneo (Equivalente a textBox1) -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text"><i class="oi oi-magnifying-glass"></i></span>
+                <input type="text"
+                       class="form-control"
+                       placeholder="Buscar por Folio..."
+                       @bind-value="terminoBusqueda"
+                       @bind-value:event="oninput" />
+                @if (!string.IsNullOrEmpty(terminoBusqueda))
+                {
+                    <button class="btn btn-outline-secondary" @onclick="() => terminoBusqueda = string.Empty">
+                        <i class="oi oi-x"></i>
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla Principal (Equivalente a dataGridView1) -->
+    @if (cargando)
+    {
+        <div class="alert alert-info">
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            Cargando reporte de ventas...
+        </div>
+    }
+    else if (listaVentas == null || listaVentas.Count == 0)
+    {
+        <div class="alert alert-warning">
+            No hay ventas registradas para el día @fechaSeleccionada.ToString("dd/MM/yyyy").
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Folio</th>
+                                <th>Fecha / Hora</th>
+                                <th>Estatus</th>
+                                <th>Tipo Pago</th>
+                                <th class="text-end">Descuento</th>
+                                <th class="text-end">Monto</th>
+                                @if (!consultaVentasB)
+                                {
+                                    <th class="text-end">Efectivo</th>
+                                    <th class="text-end">Tarjeta</th>
+                                    <th class="text-end">Transferencia</th>
+                                }
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var venta in VentasFiltradas.Skip((paginaActual - 1) * elementosPorPagina).Take(elementosPorPagina))
+                            {
+                                bool esCancelado = venta.Estatus == "CANCELADO";
+
+                                <tr class="@(esCancelado ? "table-danger" : "")">
+                                    <td><strong>@venta.Folio</strong></td>
+                                    <td>@venta.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>
+                                        @if (esCancelado)
+                                        {
+                                            <span class="badge bg-danger">CANCELADO</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">@venta.Estatus</span>
+                                        }
+                                    </td>
+                                    <td>@venta.TipoPago</td>
+                                    <td class="text-end text-muted">@venta.Descuento.ToString("C2")</td>
+                                    <td class="text-end text-success fw-bold">@venta.Monto.ToString("C2")</td>
+
+                                    @if (!consultaVentasB)
+                                    {
+                                        <td class="text-end">@venta.Efectivo.ToString("C2")</td>
+                                        <td class="text-end">@venta.Tarjeta.ToString("C2")</td>
+                                        <td class="text-end">@venta.Transferencia.ToString("C2")</td>
+                                    }
+
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                                title="Ver Detalles de Venta"
+                                                @onclick="() => AbrirDetalleVenta(venta)">
+                                            <i class="oi oi-eye"></i> Detalle
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+
+                            @if (VentasFiltradas.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="10" class="text-center text-muted py-3">
+                                        No se encontraron resultados para "@terminoBusqueda"
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Paginación -->
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <span class="text-muted small">
+                    Mostrando @(VentasFiltradas.Count == 0 ? 0 : (paginaActual - 1) * elementosPorPagina + 1)
+                    a @Math.Min(paginaActual * elementosPorPagina, VentasFiltradas.Count)
+                    de @VentasFiltradas.Count registros
+                </span>
+
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-primary" @onclick="PaginaAnterior" disabled="@(paginaActual == 1)">
+                        <i class="oi oi-arrow-left"></i> Anterior
+                    </button>
+
+                    <button type="button" class="btn btn-outline-secondary disabled">
+                        Página @paginaActual de @TotalPaginas
+                    </button>
+
+                    <button type="button" class="btn btn-outline-primary" @onclick="PaginaSiguiente" disabled="@(paginaActual == TotalPaginas || TotalPaginas == 0)">
+                        Siguiente <i class="oi oi-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal de Detalle Completo (Equivalente visual de frmVentaDetallada) -->
+@if (mostrandoModalDetalle)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.6);">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content shadow-lg">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold">
+                        FOLIO VENTA: <span class="text-warning">@(detalleVenta?.FolioVisual ?? "")</span>
+                        @if (consultaVentasB && detalleVenta != null && detalleVenta.FolioVisual != detalleVenta.FolioConsulta)
+                        {
+                            <small class="text-light ms-2 fs-6">(Ref. Interna: @detalleVenta.FolioConsulta)</small>
+                        }
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CerrarModal"></button>
+                </div>
+
+                <div class="modal-body">
+                    @if (cargandoDetalle)
+                    {
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status"></div>
+                            <p class="mt-2 text-muted">Cargando detalles de la venta...</p>
+                        </div>
+                    }
+                    else if (detalleVenta != null)
+                    {
+                        <!-- Cabecera con datos generales (Izquierda) y Monto Total (Derecha) -->
+                        <div class="row g-3 mb-3 align-items-center">
+                            <div class="col-lg-8">
+                                <div class="card bg-light border-0 h-100">
+                                    <div class="card-body py-2 px-3">
+                                        <div class="row gy-1 small">
+                                            <div class="col-sm-4 fw-bold text-muted">VENTA REALIZADA EL:</div>
+                                            <div class="col-sm-8 fw-semibold">@detalleVenta.Fecha.ToString("dd/MM/yyyy HH:mm:ss")</div>
+
+                                            <div class="col-sm-4 fw-bold text-muted">CLIENTE:</div>
+                                            <div class="col-sm-8 fw-bold text-dark">@detalleVenta.Cliente</div>
+
+                                            <div class="col-sm-4 fw-bold text-muted">DIRECCIÓN:</div>
+                                            <div class="col-sm-8">@(string.IsNullOrWhiteSpace(detalleVenta.Direccion) ? "—" : detalleVenta.Direccion)</div>
+
+                                            <div class="col-sm-4 fw-bold text-muted">DESCUENTO:</div>
+                                            <div class="col-sm-8 fw-semibold">@detalleVenta.Descuento.ToString("C2")</div>
+
+                                            <div class="col-sm-4 fw-bold text-muted">CONCEPTO PAGO:</div>
+                                            <div class="col-sm-8 fw-semibold">
+                                                @detalleVenta.TipoPago
+                                                <span class="badge ms-2 @(detalleVenta.Estatus == "CANCELADO" ? "bg-danger" : "bg-success")">
+                                                    @detalleVenta.Estatus
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tarjeta de Monto Total (Equivalente a lblMonto) -->
+                            <div class="col-lg-4">
+                                <div class="card bg-dark text-white text-center h-100 justify-content-center border-0 shadow-sm">
+                                    <div class="card-body d-flex flex-column justify-content-center py-3">
+                                        <div class="small text-uppercase text-secondary fw-bold">Monto Total de la Venta</div>
+                                        <div class="display-6 fw-bold text-success mt-1">@detalleVenta.MontoTotal.ToString("C2")</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Datos Extra y Observaciones de Cotización (Equivalente a lblDatosCotizacion y label9) -->
+                        @if (!string.IsNullOrWhiteSpace(detalleVenta.DatosCotizacion) || !string.IsNullOrWhiteSpace(detalleVenta.Observaciones))
+                        {
+                            <div class="alert alert-warning py-2 px-3 mb-3 small">
+                                @if (!string.IsNullOrWhiteSpace(detalleVenta.DatosCotizacion))
+                                {
+                                    <div class="fw-semibold fst-italic text-dark">@detalleVenta.DatosCotizacion</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(detalleVenta.Observaciones))
+                                {
+                                    <div class="fst-italic text-dark mt-1">
+                                        <strong>Observaciones:</strong> @detalleVenta.Observaciones
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        <!-- Tabla de Partidas (Equivalente a dataGridView1 de VentasContado) -->
+                        <div class="table-responsive border rounded" style="max-height: 360px;">
+                            <table class="table table-striped table-hover table-sm align-middle mb-0">
+                                <thead class="table-secondary sticky-top">
+                                    <tr>
+                                        <th class="text-center" style="width: 110px;">Cantidad</th>
+                                        <th>Producto / Descripción</th>
+                                        <th class="text-end" style="width: 150px;">Monto Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (detalleVenta.Productos.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="3" class="text-center text-muted py-4">
+                                                No se encontraron partidas registradas en VentasContado para este folio.
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var prod in detalleVenta.Productos)
+                                        {
+                                            <tr>
+                                                <td class="text-center fw-semibold">@prod.Cantidad</td>
+                                                <td>@prod.Nombre</td>
+                                                <td class="text-end fw-bold">@prod.MontoTotal.ToString("C2")</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<VentaReporte>? listaVentas;
+    private bool cargando = true;
+    private DateTime fechaSeleccionada = DateTime.Today;
+    private bool consultaVentasB = false;
+
+    // Variables del modal de detalle completo
+    private bool mostrandoModalDetalle = false;
+    private bool cargandoDetalle = false;
+    private VentaDetalladaInfo? detalleVenta;
+
+    // Búsqueda reactiva
+    private string _terminoBusqueda = "";
+    private string terminoBusqueda
+    {
+        get => _terminoBusqueda;
+        set
+        {
+            if (_terminoBusqueda != value)
+            {
+                _terminoBusqueda = value;
+                paginaActual = 1;
+            }
+        }
+    }
+
+    // Filtrado en memoria (incluye FolioA y FolioB si consultaVentasB es true)
+    private List<VentaReporte> VentasFiltradas
+    {
+        get
+        {
+            if (listaVentas == null) return new List<VentaReporte>();
+            if (string.IsNullOrWhiteSpace(terminoBusqueda)) return listaVentas;
+
+            return listaVentas.Where(v =>
+                (v.Folio != null && v.Folio.Contains(terminoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
+                (consultaVentasB && v.FolioA != null && v.FolioA.Contains(terminoBusqueda, StringComparison.OrdinalIgnoreCase))
+            ).ToList();
+        }
+    }
+
+    // KPIs Calculados (Excluyendo cancelados)
+    private decimal TotalVendido => listaVentas?.Where(v => v.Estatus != "CANCELADO").Sum(v => v.Monto) ?? 0;
+    private decimal TotalEfectivo => listaVentas?.Where(v => v.Estatus != "CANCELADO").Sum(v => v.Efectivo) ?? 0;
+    private decimal TotalTarjeta => listaVentas?.Where(v => v.Estatus != "CANCELADO").Sum(v => v.Tarjeta) ?? 0;
+    private decimal TotalTransferencia => listaVentas?.Where(v => v.Estatus != "CANCELADO").Sum(v => v.Transferencia) ?? 0;
+    private int TicketsActivos => listaVentas?.Count(v => v.Estatus != "CANCELADO") ?? 0;
+    private int TicketsCancelados => listaVentas?.Count(v => v.Estatus == "CANCELADO") ?? 0;
+
+    // Paginación
+    private int paginaActual = 1;
+    private int elementosPorPagina = 15;
+    private int TotalPaginas => (VentasFiltradas == null || VentasFiltradas.Count == 0)
+        ? 1
+        : (int)Math.Ceiling((double)VentasFiltradas.Count / elementosPorPagina);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        cargando = true;
+        try
+        {
+            listaVentas = await _reporteService.ObtenerVentasPorFecha(fechaSeleccionada, consultaVentasB);
+            paginaActual = 1;
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", "Error al cargar las ventas: " + ex.Message);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CambiarFecha(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out DateTime nuevaFecha))
+        {
+            fechaSeleccionada = nuevaFecha;
+            await CargarDatos();
+        }
+    }
+
+    private async Task CambiarModoVentasB(ChangeEventArgs e)
+    {
+        consultaVentasB = (bool)(e.Value ?? false);
+        await CargarDatos();
+    }
+
+    private async Task AbrirDetalleVenta(VentaReporte venta)
+    {
+        mostrandoModalDetalle = true;
+        cargandoDetalle = true;
+        detalleVenta = null;
+
+        try
+        {
+            detalleVenta = await _reporteService.ObtenerDetalleVentaAsync(venta, consultaVentasB);
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", "Error al cargar el detalle de la venta: " + ex.Message);
+            mostrandoModalDetalle = false;
+        }
+        finally
+        {
+            cargandoDetalle = false;
+        }
+    }
+
+    private void CerrarModal()
+    {
+        mostrandoModalDetalle = false;
+        detalleVenta = null;
+    }
+
+    private void PaginaSiguiente()
+    {
+        if (paginaActual < TotalPaginas) paginaActual++;
+    }
+
+    private void PaginaAnterior()
+    {
+        if (paginaActual > 1) paginaActual--;
+    }
+}

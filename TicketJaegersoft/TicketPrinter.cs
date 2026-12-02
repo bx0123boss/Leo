@@ -24,6 +24,8 @@ public class TicketPrinter
     private List<ItemCorteCategoria> _itemsCategoriasCorte;
     private List<ItemCorteSalida> _itemsSalidasCorte;
     private double _totalSalidasCorte;
+    private string _cliente;
+    private string _fechaEntrega;
 
     public TicketPrinter(
         string[] encabezados,
@@ -37,22 +39,26 @@ public class TicketPrinter
         bool corte,
         Dictionary<string, double> totales,
         string formaPago = null,
-        string tituloTicket = "NOTA DE VENTA")
+        string tituloTicket = "NOTA DE VENTA",
+        string cliente = null,
+        string fechaEntrega = null)
     {
         _encabezados = encabezados;
         _pieDePagina = pieDePagina;
         _logoPath = logoPath;
         _productos = productos;
         _folio = folio;
-        if (mesa != "")
+        if (!string.IsNullOrWhiteSpace(mesa))
             _mesa = mesa;
-        if (mesero != "")
+        if (!string.IsNullOrWhiteSpace(mesero))
             _mesero = mesero;
         _total = total;
         _corte = corte;
         _totales = totales;
         this.formaPago = formaPago;
         _tituloTicket = string.IsNullOrWhiteSpace(tituloTicket) ? "NOTA DE VENTA" : tituloTicket;
+        _cliente = cliente;
+        _fechaEntrega = fechaEntrega;
     }
 
     public TicketPrinter(List<Producto> productos, string mesa, string mesero)
@@ -243,17 +249,27 @@ public class TicketPrinter
                                   centerFormat);
             posicion += 18;
         }
-
         if (!_corte)
         {
             e.Graphics.DrawString("FOLIO DE VENTA: " + _folio, new Font("Arial", 10, FontStyle.Bold), Brushes.Black, new Point(1, posicion));
             posicion += 18;
-            if (formaPago != null)
+
+            if (!string.IsNullOrWhiteSpace(_cliente))
+            {
+                List<string> lineasCliente = DivideTexto(e.Graphics, "CLIENTE: " + _cliente, new Font("Arial", 10, FontStyle.Bold), ticketWidth - 2);
+                foreach (var linea in lineasCliente)
+                {
+                    e.Graphics.DrawString(linea, new Font("Arial", 10, FontStyle.Bold), Brushes.Black, new Point(1, posicion));
+                    posicion += 18;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(formaPago))
             {
                 e.Graphics.DrawString("MÉTODO DE PAGO: " + formaPago, new Font("Arial", 10, FontStyle.Bold), Brushes.Black, new Point(1, posicion));
                 posicion += 18;
             }
-            if (_mesa != null)
+            if (!string.IsNullOrWhiteSpace(_mesa))
             {
                 e.Graphics.DrawString("MESA: " + _mesa, new Font("Arial", 12, FontStyle.Bold), Brushes.Black, new Point(1, posicion));
                 posicion += 20;
@@ -262,8 +278,18 @@ public class TicketPrinter
             }
         }
 
-        e.Graphics.DrawString("FECHA: " + DateTime.Now.ToShortDateString() + " " + DateTime.Now.ToShortTimeString(), new Font("Arial", 12, FontStyle.Bold), Brushes.Black, new Point(1, posicion));
-        posicion += 30;
+        e.Graphics.DrawString("FECHA: " + DateTime.Now.ToShortDateString() + " " + DateTime.Now.ToShortTimeString(), new Font("Arial", 10, FontStyle.Bold), Brushes.Black, new Point(1, posicion));
+        posicion += 20;
+
+        if (!_corte && !string.IsNullOrWhiteSpace(_fechaEntrega))
+        {
+            e.Graphics.DrawString("FECHA DE ENTREGA: " + _fechaEntrega, new Font("Arial", 10, FontStyle.Bold), Brushes.Black, new Point(1, posicion));
+            posicion += 22;
+        }
+        else
+        {
+            posicion += 10;
+        }
 
         if (_productos.Count > 0)
         {

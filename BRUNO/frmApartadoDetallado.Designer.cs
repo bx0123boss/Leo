@@ -45,6 +45,8 @@ namespace JaegerSoft
             this.label9 = new System.Windows.Forms.Label();
             this.lblRestante = new System.Windows.Forms.Label();
             this.button2 = new System.Windows.Forms.Button();
+            this.labelMetodo = new System.Windows.Forms.Label();
+            this.cmbMetodo = new System.Windows.Forms.ComboBox();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.SuspendLayout();
             // 
@@ -257,12 +259,38 @@ namespace JaegerSoft
             this.button2.UseVisualStyleBackColor = true;
             this.button2.Click += new System.EventHandler(this.button2_Click);
             // 
+            // labelMetodo
+            // 
+            this.labelMetodo.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.labelMetodo.AutoSize = true;
+            this.labelMetodo.BackColor = System.Drawing.Color.Transparent;
+            this.labelMetodo.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.labelMetodo.ForeColor = System.Drawing.Color.White;
+            this.labelMetodo.Location = new System.Drawing.Point(793, 452);
+            this.labelMetodo.Name = "labelMetodo";
+            this.labelMetodo.Size = new System.Drawing.Size(255, 20);
+            this.labelMetodo.TabIndex = 41;
+            this.labelMetodo.Text = "MÉTODO DE DEVOLUCIÓN:";
+            // 
+            // cmbMetodo
+            // 
+            this.cmbMetodo.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.cmbMetodo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbMetodo.Font = new System.Drawing.Font("Microsoft Sans Serif", 11F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.cmbMetodo.FormattingEnabled = true;
+            this.cmbMetodo.Location = new System.Drawing.Point(793, 478);
+            this.cmbMetodo.Name = "cmbMetodo";
+            this.cmbMetodo.Size = new System.Drawing.Size(317, 26);
+            this.cmbMetodo.TabIndex = 42;
+            // 
             // frmApartadoDetallado
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.ActiveCaptionText;
             this.ClientSize = new System.Drawing.Size(1152, 652);
+            this.Controls.Add(this.cmbMetodo);
+            this.Controls.Add(this.labelMetodo);
             this.Controls.Add(this.button2);
             this.Controls.Add(this.label8);
             this.Controls.Add(this.label9);
@@ -308,5 +336,7 @@ namespace JaegerSoft
         public System.Windows.Forms.Label label9;
         public System.Windows.Forms.Label lblRestante;
         public System.Windows.Forms.Button button2;
+        private System.Windows.Forms.Label labelMetodo;
+        private System.Windows.Forms.ComboBox cmbMetodo;
     }
 }

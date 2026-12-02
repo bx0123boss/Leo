@@ -22,7 +22,8 @@ namespace JaegerSoft
         double mas = 0;
         double entradas = 0;
         double salidas = 0;
-        double cancelaciones = 0;
+        double cancelacionesEfectivo = 0;
+        double cancelacionesOtros = 0;
         double tarjeta = 0;
         double trans = 0;
         double otros = 0;
@@ -175,7 +176,7 @@ namespace JaegerSoft
                         porcentaje = Convert.ToDecimal(reader[0].ToString());
                     }
                 }
-                lblComision.Text = $"{porcentaje:F2}% Comisión:";
+                lblComision.Text = $"- {porcentaje:F2}% Comisión:";
 
                 // 0.1 Obtener fechas de cierre actual y corte anterior para reconstruir rango de folios/categorías
                 DateTime dtFin = DateTime.Now;
@@ -212,16 +213,39 @@ namespace JaegerSoft
                     }
                     else
                     {
-                        // Si es el primer corte registrado, usar el primer movimiento o inicio del día
-                        using (SqlCommand cmdMinMov = new SqlCommand($"SELECT MIN(FechaHora) FROM {tablaDetalle} WHERE idCorte = @Id;", conectar))
+                        // Primer corte registrado: el inicio del turno es la venta más antigua
+                        // de los folios que quedaron archivados en ese corte (Cortes.FechaHora
+                        // viene vacío en el histórico, así que no sirve de referencia).
+                        DateTime? inicioDetectado = null;
+
+                        if (!EsCorteB)
                         {
-                            cmdMinMov.Parameters.AddWithValue("@Id", ID);
-                            object minObj = cmdMinMov.ExecuteScalar();
-                            if (minObj != null && minObj != DBNull.Value && DateTime.TryParse(minObj.ToString(), out DateTime fMin))
-                                dtInicio = fMin.AddMinutes(-5);
-                            else
-                                dtInicio = dtFin.Date;
+                            using (SqlCommand cmdMinMov = new SqlCommand($@"
+                                SELECT MIN(v.Fecha)
+                                FROM {tablaDetalle} c
+                                INNER JOIN {tablaVentas} v ON v.Folio = LTRIM(RTRIM(SUBSTRING(c.Concepto, 23, 100)))
+                                WHERE c.idCorte = @Id
+                                  AND c.Concepto LIKE 'Venta a contado folio%';", conectar))
+                            {
+                                cmdMinMov.Parameters.AddWithValue("@Id", ID);
+                                object minObj = cmdMinMov.ExecuteScalar();
+                                if (minObj != null && minObj != DBNull.Value && DateTime.TryParse(minObj.ToString(), out DateTime fMin))
+                                    inicioDetectado = fMin.AddMinutes(-1);
+                            }
                         }
+
+                        if (inicioDetectado == null)
+                        {
+                            using (SqlCommand cmdMinMov = new SqlCommand($"SELECT MIN(FechaHora) FROM {tablaDetalle} WHERE idCorte = @Id;", conectar))
+                            {
+                                cmdMinMov.Parameters.AddWithValue("@Id", ID);
+                                object minObj = cmdMinMov.ExecuteScalar();
+                                if (minObj != null && minObj != DBNull.Value && DateTime.TryParse(minObj.ToString(), out DateTime fMin))
+                                    inicioDetectado = fMin.AddMinutes(-5);
+                            }
+                        }
+
+                        dtInicio = inicioDetectado ?? dtFin.Date;
                     }
                 }
 
@@ -237,7 +261,9 @@ namespace JaegerSoft
                       AND Concepto NOT LIKE 'Abono%' 
                       AND Concepto <> 'APERTURA DE CAJA'
                       AND Concepto NOT LIKE 'Entrada en caja por concepto%' 
-                      AND Concepto NOT LIKE 'Salida en caja por concepto%';";
+                      AND Concepto NOT LIKE 'Salida en caja por concepto%'
+                      AND Concepto NOT LIKE 'Cancelacion%'
+                      AND Concepto NOT LIKE 'Cancelación%';";
                 using (SqlDataAdapter da = new SqlDataAdapter(qEfectivo, conectar))
                 {
                     da.SelectCommand.Parameters.AddWithValue("@Id", ID);
@@ -274,13 +300,15 @@ namespace JaegerSoft
                     OcultarColumnasInternas(dgvSalidas);
                 }
 
-                // 2. TARJETAS
+                // 2. TARJETAS (sin cancelaciones ni abonos)
                 ds = new DataSet();
                 string qTarjetas = $@"
                     SELECT * FROM {tablaDetalle} 
                     WHERE idCorte = @Id
                       AND (Tipo='04=TARJETA DE CREDITO' OR Tipo='28=TARJETA DE DEBITO' OR Tipo='Tarjeta') 
-                      AND Concepto NOT LIKE 'Abono%';";
+                      AND Concepto NOT LIKE 'Abono%'
+                      AND Concepto NOT LIKE 'Cancelacion%'
+                      AND Concepto NOT LIKE 'Cancelación%';";
                 using (SqlDataAdapter da = new SqlDataAdapter(qTarjetas, conectar))
                 {
                     da.SelectCommand.Parameters.AddWithValue("@Id", ID);
@@ -289,13 +317,15 @@ namespace JaegerSoft
                     OcultarColumnasInternas(dataGridView3);
                 }
 
-                // 3. TRANSFERENCIAS
+                // 3. TRANSFERENCIAS (sin cancelaciones ni abonos)
                 ds = new DataSet();
                 string qTrans = $@"
                     SELECT * FROM {tablaDetalle} 
                     WHERE idCorte = @Id
                       AND (Tipo='03=TRANFERENCIA ELECTRONICA DE FONDOS' OR Tipo='Transferencia') 
-                      AND Concepto NOT LIKE 'Abono%';";
+                      AND Concepto NOT LIKE 'Abono%'
+                      AND Concepto NOT LIKE 'Cancelacion%'
+                      AND Concepto NOT LIKE 'Cancelación%';";
                 using (SqlDataAdapter da = new SqlDataAdapter(qTrans, conectar))
                 {
                     da.SelectCommand.Parameters.AddWithValue("@Id", ID);
@@ -304,21 +334,49 @@ namespace JaegerSoft
                     OcultarColumnasInternas(dataGridView4);
                 }
 
-                // 4. OTROS PAGOS
+                // 4. OTROS PAGOS (solo ventas/abonos con método real, sin cancelaciones)
                 ds = new DataSet();
                 string qOtros = $@"
                     SELECT * FROM {tablaDetalle} 
                     WHERE idCorte = @Id
                       AND Tipo NOT IN ('01=EFECTIVO','Transferencia','Tarjeta','Efectivo','04=TARJETA DE CREDITO','28=TARJETA DE DEBITO','03=TRANFERENCIA ELECTRONICA DE FONDOS') 
+                      AND Tipo IS NOT NULL
+                      AND LTRIM(RTRIM(Tipo)) <> ''
                       AND Concepto NOT LIKE 'Abono%' 
                       AND Concepto NOT LIKE 'Entrada en caja por concepto%' 
-                      AND Concepto NOT LIKE 'Salida en caja por concepto%';";
+                      AND Concepto NOT LIKE 'Salida en caja por concepto%'
+                      AND Concepto NOT LIKE 'Cancelacion%'
+                      AND Concepto NOT LIKE 'Cancelación%';";
                 using (SqlDataAdapter da = new SqlDataAdapter(qOtros, conectar))
                 {
                     da.SelectCommand.Parameters.AddWithValue("@Id", ID);
                     da.Fill(ds, "Otros");
                     dgvOtrosPagos.DataSource = ds.Tables["Otros"];
                     OcultarColumnasInternas(dgvOtrosPagos);
+                }
+
+                // 4.b CANCELACIONES: separadas por método, igual que en el corte vivo
+                //     (Cortes.Monto es nvarchar, por eso el CAST)
+                using (SqlCommand cmdCancel = new SqlCommand($@"
+                    SELECT
+                      ISNULL(SUM(CASE WHEN UPPER(ISNULL(Tipo,'')) LIKE '%EFECTIVO%' OR UPPER(ISNULL(Tipo,'')) LIKE '%01=%'
+                                      THEN ABS(CAST(REPLACE(ISNULL(Monto,'0'),'$','') AS DECIMAL(18,2))) ELSE 0 END), 0) AS CancelEfectivo,
+                      ISNULL(SUM(CASE WHEN LTRIM(RTRIM(ISNULL(Tipo,''))) <> ''
+                                       AND UPPER(Tipo) NOT LIKE '%EFECTIVO%' AND UPPER(Tipo) NOT LIKE '%01=%'
+                                      THEN ABS(CAST(REPLACE(ISNULL(Monto,'0'),'$','') AS DECIMAL(18,2))) ELSE 0 END), 0) AS CancelOtros
+                    FROM {tablaDetalle}
+                    WHERE idCorte = @Id
+                      AND (Concepto LIKE 'Cancelacion%' OR Concepto LIKE 'Cancelación%');", conectar))
+                {
+                    cmdCancel.Parameters.AddWithValue("@Id", ID);
+                    using (SqlDataReader reader = cmdCancel.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            cancelacionesEfectivo = Convert.ToDouble(reader["CancelEfectivo"]);
+                            cancelacionesOtros = Convert.ToDouble(reader["CancelOtros"]);
+                        }
+                    }
                 }
 
                 // 5. ABONOS
@@ -434,25 +492,15 @@ namespace JaegerSoft
             // CÁLCULOS DE MONTOS (Esquema Cortes: [1]=Concepto, [2]=Monto, [5]=Tipo)
             // ======================================================================
 
-            // Efectivo
+            // Efectivo (dgvCorte ya no trae cancelaciones)
             for (int i = 0; i < dgvCorte.RowCount; i++)
             {
                 if (dgvCorte.Rows[i].IsNewRow) continue;
                 if (dgvCorte[2, i].Value != null && dgvCorte[2, i].Value != DBNull.Value)
                 {
                     double valorNumerico = Convert.ToDouble(dgvCorte[2, i].Value);
-                    string concepto = dgvCorte[1, i].Value?.ToString().Trim() ?? "";
-
-                    if (concepto.IndexOf("Cancelacion", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        concepto.IndexOf("Cancelación", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        cancelaciones += Math.Abs(valorNumerico);
-                    }
-                    else
-                    {
-                        if (valorNumerico > 0) mas += valorNumerico;
-                        else if (valorNumerico < 0) salidas += Math.Abs(valorNumerico);
-                    }
+                    if (valorNumerico > 0) mas += valorNumerico;
+                    else if (valorNumerico < 0) salidas += Math.Abs(valorNumerico);
                 }
             }
 
@@ -546,25 +594,32 @@ namespace JaegerSoft
             lblCorte.Text = $"{mas:C}";
             lblEntrada.Text = $"{entradas:C}";
             lblSalida.Text = $"{salidas:C}";
-            lblCancelaciones.Text = $"{cancelaciones:C}";
+            lblCancelEfectivo.Text = $"{cancelacionesEfectivo:C}";
+            lblCancelOtros.Text = $"{cancelacionesOtros:C}";
 
-            double efectivoEnCaja = apertura + mas + entradas - salidas - cancelaciones;
+            double efectivoEnCaja = apertura + mas + entradas - salidas - cancelacionesEfectivo;
             lblECaja.Text = $"{efectivoEnCaja:C}";
 
             decimal factorPorcentaje = porcentaje / 100m;
-            decimal factorRestante = 1m - factorPorcentaje;
 
-            decimal tarjetaSinComision = (decimal)tarjeta * factorRestante;
             decimal comisionTarjeta = (decimal)tarjeta * factorPorcentaje;
 
-            lblCredito.Text = $"{tarjetaSinComision:C2}";
-            lbl5por.Text = $"{comisionTarjeta:C2}";
+            lblCredito.Text = $"{tarjeta:C2}";          // + Ventas Tarjetas (bruto)
+            lbl5por.Text = $"{comisionTarjeta:C2}";     // - Comisión % (el signo va en el título)
             lblTrans.Text = $"{trans:C}";
             lblOtros.Text = $"{otros:C}";
 
-            decimal tn = Convert.ToDecimal(mas) + tarjetaSinComision + comisionTarjeta + Convert.ToDecimal(trans) + Convert.ToDecimal(otros);
+            // Fórmula validada (misma que el corte vivo)
+            decimal tn = Convert.ToDecimal(mas)
+                       - Convert.ToDecimal(cancelacionesEfectivo)
+                       + Convert.ToDecimal(tarjeta)
+                       - comisionTarjeta
+                       + Convert.ToDecimal(trans)
+                       + Convert.ToDecimal(otros)
+                       - Convert.ToDecimal(cancelacionesOtros);
+
             decimal subtotal = tn / 1.16m;
-            decimal iva = tn * 0.16m;
+            decimal iva = tn - subtotal;
 
             lblNoIva.Text = $"{subtotal:C2}";
             lblIVA.Text = $"{iva:C2}";
@@ -697,21 +752,29 @@ namespace JaegerSoft
                         }
                     }
 
+                    // Mismo acomodo y mismos títulos que el corte vivo.
+                    // Los importes van en positivo: el signo (+/-/=) va en el título.
                     Dictionary<string, double> totales = new Dictionary<string, double>
                     {
-                        { "Apertura Caja", Convert.ToDouble(GetNumericValue(lblApertura.Text)) },
-                        { "Efectivo", Convert.ToDouble(GetNumericValue(lblCorte.Text)) },
-                        { "Entradas", Convert.ToDouble(GetNumericValue(lblEntrada.Text)) },
-                        { "Salidas", Convert.ToDouble(GetNumericValue(lblSalida.Text)) },
-                        { "Cancelaciones", Convert.ToDouble(GetNumericValue(lblCancelaciones.Text)) },
-                        { "Efectivo en Caja", Convert.ToDouble(GetNumericValue(lblECaja.Text)) },
-                        { "Tarjetas", Convert.ToDouble(GetNumericValue(lblCredito.Text)) },
-                        { "Comision", Convert.ToDouble(GetNumericValue(lbl5por.Text)) },
-                        { "Transferencias", Convert.ToDouble(GetNumericValue(lblTrans.Text)) },
-                        { "Otros Pagos", Convert.ToDouble(GetNumericValue(lblOtros.Text)) },
-                        { "Sin IVA", Convert.ToDouble(GetNumericValue(lblNoIva.Text)) },
-                        { "IVA", Convert.ToDouble(GetNumericValue(lblIVA.Text)) },
-                        { "Total", Convert.ToDouble(GetNumericValue(lblTotal.Text)) }
+                        // Sección 1: control de efectivo físico
+                        { "+ Apertura de Caja", Convert.ToDouble(GetNumericValue(lblApertura.Text)) },
+                        { "+ Entradas de Caja", Convert.ToDouble(GetNumericValue(lblEntrada.Text)) },
+                        { "- Salidas de Caja", Math.Abs(Convert.ToDouble(GetNumericValue(lblSalida.Text))) },
+                        { "= Efectivo en Caja", Convert.ToDouble(GetNumericValue(lblECaja.Text)) },
+
+                        // Sección 2: cuadre de ventas totales
+                        { "+ Ventas Efectivo", Convert.ToDouble(GetNumericValue(lblCorte.Text)) },
+                        { "- Cancelaciones Efectivo", Math.Abs(Convert.ToDouble(GetNumericValue(lblCancelEfectivo.Text))) },
+                        { "+ Ventas Tarjetas", Convert.ToDouble(GetNumericValue(lblCredito.Text)) },
+                        { $"- Comisión ({porcentaje:F2}%)", Math.Abs(Convert.ToDouble(GetNumericValue(lbl5por.Text))) },
+                        { "+ Ventas Transferencia", Convert.ToDouble(GetNumericValue(lblTrans.Text)) },
+                        { "+ Otros Pagos", Convert.ToDouble(GetNumericValue(lblOtros.Text)) },
+                        { "- Cancelaciones Otros", Math.Abs(Convert.ToDouble(GetNumericValue(lblCancelOtros.Text))) },
+                        { "= Ventas Totales", Convert.ToDouble(GetNumericValue(lblTotal.Text)) },
+
+                        // Desglose fiscal
+                        { "Subtotal (Sin IVA)", Convert.ToDouble(GetNumericValue(lblNoIva.Text)) },
+                        { "IVA (16%)", Convert.ToDouble(GetNumericValue(lblIVA.Text)) }
                     };
 
                     TicketPrinter ticketResumen = new TicketPrinter(encabezados, Conexion.pieDeTicket, Conexion.logoPath, productos, "", "", "", total, true, totales);

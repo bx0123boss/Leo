@@ -8,6 +8,7 @@ using PuntoVentaWeb.Models;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.IO;
 using System.Threading.Tasks;
 using ProductoTicket = global::Producto;
 
@@ -58,6 +59,8 @@ public class ImpresionPosService
 
             totales.Add("Total", req.Total);
             string tipoVenta = "";
+            string fechaEntrega = "";
+
             if (req.TipoVenta.Equals("CONTADO", StringComparison.OrdinalIgnoreCase))
             {
                 totales.Add("Recibido", req.MontoRecibido > 0 ? req.MontoRecibido : req.Total);
@@ -75,32 +78,40 @@ public class ImpresionPosService
                 totales.Add("Abono", req.AbonoInicial);
                 totales.Add("Restante", req.Restante);
                 tipoVenta = "NOTA DE APARTADO";
+
+                // Extrae "dd/MM/yyyy" si viene en Observaciones ("Fecha entrega: dd/MM/yyyy")
+                if (!string.IsNullOrWhiteSpace(req.Observaciones) &&
+                    req.Observaciones.StartsWith("Fecha entrega:", StringComparison.OrdinalIgnoreCase))
+                {
+                    fechaEntrega = req.Observaciones.Replace("Fecha entrega:", "", StringComparison.OrdinalIgnoreCase).Trim();
+                }
             }
 
-                global::TicketPrinter ticket = new global::TicketPrinter(
-                    config.DatosTicket,
-                    config.PieDeTicket,
-                    config.LogoPath,
-                    productosParaImprimir,
-                    req.Folio,
-                    "",
-                    req.NombreCliente,
-                    req.Total,
-                    false,
-                    totales,
-                    req.MetodoPago,
-                    tipoVenta
-                );
-                if (!string.IsNullOrWhiteSpace(config.Impresora))
-                {
-                    ticket.ImprimirTicket(config.Impresora);
-                }
-                else 
-                {
-                    ticket.ImprimirTicket();
-                }
-            
-            
+            global::TicketPrinter ticket = new global::TicketPrinter(
+                config.DatosTicket,
+                config.PieDeTicket,
+                config.LogoPath,
+                productosParaImprimir,
+                req.Folio,
+                "",
+                req.Usuario,         // Mesero / Cajero
+                req.Total,
+                false,
+                totales,
+                req.MetodoPago,
+                tipoVenta,
+                req.NombreCliente,   // Cliente
+                fechaEntrega         // Fecha de entrega propuesta (solo si aplica)
+            );
+
+            if (!string.IsNullOrWhiteSpace(config.Impresora))
+            {
+                ticket.ImprimirTicket(config.Impresora);
+            }
+            else
+            {
+                ticket.ImprimirTicket();
+            }
         }
         catch (Exception ex)
         {
@@ -147,8 +158,26 @@ public class ImpresionPosService
                     if (columnasDisponibles.Contains("Impresora"))
                         impresora = reader["Impresora"]?.ToString() ?? "";
 
-                    if (columnasDisponibles.Contains("logoPath") && !string.IsNullOrWhiteSpace(reader["logoPath"]?.ToString()))
-                        logoPath = reader["logoPath"].ToString();
+                    // Busca el logo en "LogoPath" o "Logo" y valida ruta absoluta o relativa a wwwroot
+                    string rawLogo = "";
+                    if (columnasDisponibles.Contains("LogoPath") && reader["LogoPath"] != DBNull.Value)
+                        rawLogo = reader["LogoPath"]?.ToString()?.Trim() ?? "";
+                    else if (columnasDisponibles.Contains("Logo") && reader["Logo"] != DBNull.Value)
+                        rawLogo = reader["Logo"]?.ToString()?.Trim() ?? "";
+
+                    if (!string.IsNullOrWhiteSpace(rawLogo))
+                    {
+                        if (File.Exists(rawLogo))
+                        {
+                            logoPath = rawLogo;
+                        }
+                        else
+                        {
+                            string rutaWeb = Path.Combine(AppContext.BaseDirectory, "wwwroot", rawLogo.TrimStart('/', '\\'));
+                            if (File.Exists(rutaWeb))
+                                logoPath = rutaWeb;
+                        }
+                    }
 
                     if (columnasDisponibles.Contains("ConIva") && reader["ConIva"] != DBNull.Value)
                         conIva = Convert.ToBoolean(reader["ConIva"]);
@@ -172,7 +201,7 @@ public class ImpresionPosService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error consultando la tabla Configuracion en Access");
+            _logger.LogError(ex, "Error consultando la tabla Configuracion en SQL");
         }
 
         return (lugar, impresora, logoPath, datosTicket, pieDeTicket, conIva, esMediaCarta);

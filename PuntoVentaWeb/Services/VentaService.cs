@@ -173,7 +173,7 @@ public class VentaService
         {
             using var con = new SqlConnection(_sqlConn);
             await con.OpenAsync();
-            string query = "SELECT Id, Nombre, Telefono, Direccion, Correo, Adeudo, Limite FROM Clientes";
+            string query = "SELECT Id, Nombre, Telefono, Direccion, Correo, Adeudo, Limite FROM Clientes WHERE Estatus = 'ACTIVO'";
             bool tieneBusqueda = !string.IsNullOrWhiteSpace(busqueda);
             if (tieneBusqueda)
             {
@@ -443,13 +443,29 @@ public class VentaService
 
         string tipoPagoCabecera = pagosAProcesar.Count > 1 ? "MIXTO" : pagosAProcesar.First().Key;
 
+        // El cambio solo debe aplicarse si el detalle de pagos viene BRUTO (mixto),
+        // es decir, si su suma excede el total de la venta. En pago simple el detalle
+        // ya viene NETO, y restarle el cambio dejaba el corte por debajo de la venta.
         if (req.Cambio > 0)
         {
             string? keyEfectivo = pagosAProcesar.Keys.FirstOrDefault(k => k.Contains("EFECTIVO", StringComparison.OrdinalIgnoreCase));
             if (keyEfectivo != null)
             {
-                pagosAProcesar[keyEfectivo] = Math.Max(0, pagosAProcesar[keyEfectivo] - req.Cambio);
+                double excedente = Math.Max(0, pagosAProcesar.Values.Sum() - req.Total);
+                double cambioAplicar = Math.Min(req.Cambio, excedente);
+                if (cambioAplicar > 0)
+                {
+                    pagosAProcesar[keyEfectivo] = Math.Max(0, pagosAProcesar[keyEfectivo] - cambioAplicar);
+                }
             }
+        }
+
+        // Blindaje: lo que se guarda en Ventas y lo que se guarda en Corte/VentasPagos
+        // tiene que ser exactamente el mismo importe. Si no cuadra, no se guarda nada.
+        double sumaPagos = pagosAProcesar.Values.Sum();
+        if (Math.Abs(sumaPagos - req.Total) > 0.01)
+        {
+            throw new Exception($"El detalle de pagos (${sumaPagos:N2}) no coincide con el total de la venta (${req.Total:N2}). No se registró la venta.");
         }
 
         // 5. INSERTAR CABECERA EN VENTAS
@@ -749,6 +765,7 @@ public class VentaService
                 cmdDet.Parameters.AddWithValue("@IdCliente", req.IdCliente);
                 cmdDet.Parameters.AddWithValue("@Fecha", fechaStr);
                 cmdDet.Parameters.AddWithValue("@Estatus", estatusApartado);
+
                 
                 await cmdDet.ExecuteNonQueryAsync();
             }
@@ -769,7 +786,7 @@ public class VentaService
             cmdAp.Parameters.AddWithValue("@NombreCliente", req.NombreCliente ?? "");
             cmdAp.Parameters.AddWithValue("@Abono", abonoGuardar.ToString());
             cmdAp.Parameters.AddWithValue("@Restante", restanteGuardar.ToString());
-            cmdAp.Parameters.AddWithValue("@FechaEntrega", req.FechaEntrega);
+            cmdAp.Parameters.AddWithValue("@FechaEntrega", req.FechaEntrega == DateTime.MinValue ? DateTime.Today.AddDays(7) : req.FechaEntrega);
             await cmdAp.ExecuteNonQueryAsync();
         }
 
