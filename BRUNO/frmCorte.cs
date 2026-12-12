@@ -224,10 +224,16 @@ namespace JaegerSoft
                 label11.Hide();
                 lblBruta.Hide();
             }
-            if (Sesion.TienePermiso("UTILIDAD_CORTE"))
+
+            if (Sesion.TienePermiso("VER_CORTE") && Sesion.TienePermiso("UTILIDAD_CORTE"))
             {
                 UtilidadPanel.Show();
             }
+            else
+            {
+                UtilidadPanel.Hide();
+            }
+
             conectar.Open();
 
             cmd = new SqlCommand("select Porcentaje from Tarjeta where Id=1;", conectar);
@@ -696,6 +702,42 @@ namespace JaegerSoft
             this.dataGridView1.ReadOnly = true;
             this.dataGridView1.AllowUserToAddRows = false;
             this.dataGridView1.AllowUserToDeleteRows = false;
+
+            AplicarPermisoVerCorte();
+        }
+
+        private void AplicarPermisoVerCorte()
+        {
+            if (Sesion.TienePermiso("VER_CORTE"))
+                return;
+
+            // Ocultar pestañas con el detalle de tablas
+            this.tabControl1.Visible = false;
+
+            // Ocultar todos los controles del panel izquierdo excepto el botón verde
+            foreach (Control ctrl in this.panel2.Controls)
+            {
+                if (ctrl != this.button1)
+                {
+                    ctrl.Visible = false;
+                }
+            }
+
+            // Ajustar el tamaño y posición del formulario para que el botón verde quede centrado y limpio
+            this.panel2.Dock = DockStyle.Fill;
+            this.button1.Dock = DockStyle.None;
+            this.button1.Size = new Size(360, 90);
+            this.button1.Anchor = AnchorStyles.None;
+
+            this.WindowState = FormWindowState.Normal;
+            this.MinimumSize = new Size(460, 220);
+            this.Size = new Size(460, 220);
+            this.StartPosition = FormStartPosition.CenterScreen;
+
+            this.button1.Location = new Point(
+                (this.panel2.ClientSize.Width - this.button1.Width) / 2,
+                (this.panel2.ClientSize.Height - this.button1.Height) / 2
+            );
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -1056,6 +1098,7 @@ namespace JaegerSoft
 
             Application.Exit();
         }
+
         private void button2_Click(object sender, EventArgs e)
         {
             button2.Visible = false;
@@ -1110,6 +1153,7 @@ namespace JaegerSoft
             MessageBox.Show("CORTE REALIZADO CON EXITO", "EXITO", MessageBoxButtons.OK, MessageBoxIcon.Information);
             this.Close();
         }
+
         private bool EsCeldaValida(DataGridView dgv, DataGridViewCellFormattingEventArgs e)
         {
             return dgv != null

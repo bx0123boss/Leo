@@ -4,7 +4,7 @@ namespace JaegerSoft
 {
     public static class Sesion
     {
-        public static string IdUsuario { get; set; } = "";
+        public static string IdUsuario { get; set; } = ""; 
         public static string NombreUsuario { get; set; } = "";
 
         // AQUÍ ESTÁ LA MAGIA: Una lista que guardará los permisos traídos de la BD
