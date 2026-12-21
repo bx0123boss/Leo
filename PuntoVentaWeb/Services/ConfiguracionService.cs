@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 using Microsoft.Data.SqlClient;
+=======
+﻿using System.Data.SqlClient;
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
 using Microsoft.Extensions.Configuration;
 using PuntoVentaWeb.Models;
 using System.Collections.Generic;

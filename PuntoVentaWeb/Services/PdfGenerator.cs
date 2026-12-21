@@ -3,8 +3,10 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using PuntoVentaWeb.Models;
 using Microsoft.Extensions.Configuration; // Necesario para leer appsettings
-using Microsoft.Data.SqlClient;
-using Color = QuestPDF.Infrastructure.Color;
+using System.Data.SqlClient; // O Microsoft.Data.SqlClient
+using System;
+using System.Collections.Generic;
+using System.IO;
 
 namespace PuntoVentaWeb.Services;
 

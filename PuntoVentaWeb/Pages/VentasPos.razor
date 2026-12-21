@@ -2,10 +2,8 @@
 @page "/ventas/{ModoInicial}"
 @using PuntoVentaWeb.Models
 @using PuntoVentaWeb.Services
-@inject CotizacionService _cotizacionService
 @inject VentaService VentaService
 @inject ImpresionPosService ImpresionService
-@inject HttpClient Http
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 @implements IAsyncDisposable
@@ -41,7 +39,45 @@
                         <i class="bi bi-pause-circle-fill me-1"></i>
                         @ventasStandbyCount en espera
                     </button>
+<<<<<<< HEAD
                 }
+=======
+
+                    @if (clienteSeleccionado != null && modoVenta == "CREDITO")
+                    {
+                        <span class="badge bg-warning text-dark border">
+                            Adeudo: $@clienteSeleccionado.Adeudo.ToString("N2") | Límite: $@clienteSeleccionado.Limite.ToString("N2")
+                        </span>
+                    }
+
+                    <span class="fw-bold text-dark small bg-light px-2 py-1 rounded border">
+                        Folio: <span class="text-primary">@folioActual</span>
+                    </span>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="input-group input-group-sm" style="max-width: 220px;">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" placeholder="Buscar producto..." 
+                               @bind="textoBusqueda" @bind:event="oninput" @onkeyup="FiltrarProductos" />
+                        @if (!string.IsNullOrEmpty(textoBusqueda))
+                        {
+                            <button class="btn btn-outline-secondary" @onclick="LimpiarBusqueda"><i class="bi bi-x"></i></button>
+                        }
+                    </div>
+
+                    <button class="btn btn-primary position-relative shadow-sm rounded-pill px-3" @onclick="ToggleCarrito">
+                        <i class="bi bi-cart3 fs-5 me-1"></i>
+                        <span class="fw-bold d-none d-md-inline">Carrito</span>
+                        @if (carrito.Count > 0)
+                        {
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow">
+                                @carrito.Sum(x => x.Cantidad)
+                            </span>
+                        }
+                    </button>
+                </div>
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
             </div>
 
             <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end" style="max-width: 420px;">
@@ -150,6 +186,7 @@
             </button>
         </div>
 
+<<<<<<< HEAD
         @* Grilla de Productos *@
         <div class="pos-products-grid p-3">
             @if (cargando)
@@ -173,11 +210,40 @@
                     {
                         var cantEnCarrito = carrito.Where(x => x.ProductoId == prod.Id).Sum(x => x.Cantidad);
                         var animando = _productoAnimandoId == prod.Id;
+=======
+    @* --- GRID DE PRODUCTOS --- *@
+    <div class="products-container p-3">
+        @if (cargando)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted fw-semibold">Cargando catálogo...</p>
+            </div>
+        }
+        else if (productosFiltrados.Count == 0)
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-box-seam fs-1 d-block mb-2"></i>
+                <h5>No se encontraron productos</h5>
+                <p class="small">Prueba seleccionando otra categoría o limpiando la búsqueda.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-2 g-md-3">
+                @foreach (var prod in productosFiltrados)
+                {
+                    var cantEnCarrito = carrito.Where(x => x.ProductoId == prod.Id).Sum(x => x.Cantidad);
+                    <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+                        <div class="card product-card h-100 border-0 shadow-sm position-relative"
+                             @onclick="() => AbrirModalCantidad(prod)">
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
 
                         <div class="col-6 col-sm-4 col-md-3 col-xl-2">
                             <div class="card product-card h-100 border-0 shadow-sm position-relative p-2 @(animando ? "animate-add" : "")"
                                  @onclick="() => AgregarProductoConBascula(prod)">
 
+<<<<<<< HEAD
                                 @if (cantEnCarrito > 0)
                                 {
                                     <span class="position-absolute top-0 end-0 badge rounded-pill bg-success m-2 p-1 shadow fs-7">
@@ -204,6 +270,29 @@
                                     <div class="price-tag fw-bold text-primary fs-6 mt-auto pt-1">
                                         $@prod.Precio.ToString("N2")
                                     </div>
+=======
+                            <div class="card-body p-2 d-flex flex-column text-center justify-content-between">
+                                <div class="img-placeholder rounded-3 mb-2 p-2 bg-light d-flex align-items-center justify-content-center" style="height: 90px;">
+                                    @if (!string.IsNullOrEmpty(prod.ImagenUrl))
+                                    {
+                                        <img src="@prod.ImagenUrl" alt="@prod.Nombre" class="img-fluid rounded-3" style="max-height: 80px; object-fit: cover;" />
+                                    }
+                                    else
+                                    {
+                                        <span class="fs-1">📦</span>
+                                    }
+                                </div>
+                                <div>
+                                    <h6 class="card-title text-dark fw-bold mb-1 small text-truncate-2" title="@prod.Nombre">
+                                        @prod.Nombre
+                                    </h6>
+                                    <span class="badge bg-light text-muted border mb-1" style="font-size: 0.7rem;">
+                                        Stock: @prod.Existencia.ToString("0.##")
+                                    </span>
+                                </div>
+                                <div class="price-tag fw-bold text-primary fs-5 mt-auto pt-1">
+                                    $@prod.Precio.ToString("N2")
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
                                 </div>
                             </div>
                         </div>
@@ -310,10 +399,75 @@
             </button>
         </div>
     </div>
+<<<<<<< HEAD
 
+=======
+    @* --- DRAWER LATERAL DEL CARRITO --- *@
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
     @if (mostrarCarrito)
     {
         <div class="cart-backdrop d-lg-none" @onclick="ToggleCarrito"></div>
+    }
+
+    @* --- MODAL DE AGREGAR / EDITAR CANTIDAD TÁCTIL --- *@
+    @if (mostrarModalCantidad && productoSeleccionado != null)
+    {
+        <div class="modal-backdrop fade show"></div>
+        <div class="modal fade show d-block" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header bg-dark text-white">
+                        <h5 class="modal-title fw-bold">@productoSeleccionado.Nombre</h5>
+                        <button type="button" class="btn-close btn-close-white" @onclick="() => mostrarModalCantidad = false"></button>
+                    </div>
+
+                    <div class="modal-body text-center p-4">
+                        <div class="text-success fw-bold fs-3 mb-3">
+                            Precio: $@productoSeleccionado.Precio.ToString("N2")
+                        </div>
+
+                        <div class="d-flex justify-content-center align-items-center gap-3 mb-4">
+                            <button class="btn btn-outline-secondary rounded-circle shadow-sm" style="width: 60px; height: 60px;"
+                                    @onclick="() => { if (cantidadTemporal > 1) cantidadTemporal--; }">
+                                <i class="bi bi-dash fs-2"></i>
+                            </button>
+
+                            <input type="number" class="form-control text-center fw-bold fs-2 shadow-sm"
+                                   style="width: 110px;" min="1" step="any" @bind="cantidadTemporal" />
+
+                            <button class="btn btn-outline-secondary rounded-circle shadow-sm" style="width: 60px; height: 60px;"
+                                    @onclick="() => cantidadTemporal++">
+                                <i class="bi bi-plus fs-2"></i>
+                            </button>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2 mb-3">
+                            @foreach (var n in new[] { 1, 2, 3, 5, 10 })
+                            {
+                                <button class="btn btn-sm btn-outline-primary fw-bold px-3 py-2 rounded-3"
+                                        @onclick="() => cantidadTemporal = n">
+                                    @n
+                                </button>
+                            }
+                        </div>
+
+                        <div class="text-start mb-2">
+                            <label class="form-label small fw-bold text-muted">Comentario / Nota para este artículo:</label>
+                            <input type="text" class="form-control" placeholder="Ej. Detalle o especificación..." @bind="comentarioTemporal" />
+                        </div>
+                    </div>
+
+                    <div class="modal-footer bg-light p-3 d-flex justify-content-between align-items-center">
+                        <div class="fs-5 fw-bold text-dark">
+                            Subtotal: <span class="text-success">$@((productoSeleccionado.Precio * cantidadTemporal).ToString("N2"))</span>
+                        </div>
+                        <button type="button" class="btn btn-primary px-4 py-2 fw-bold" @onclick="ConfirmarAgregarAlCarrito">
+                            <i class="bi bi-cart-plus me-1"></i> Agregar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     }
 
     @* --- MODAL BUSCAR CLIENTE --- *@
@@ -352,7 +506,7 @@
                                     <div>
                                         <h6 class="mb-1 fw-bold text-dark">@cl.Nombre</h6>
                                         <div class="small text-muted">
-                                            <i class="bi bi-telephone me-1"></i>@(string.IsNullOrEmpty(cl.Telefono) ? "Sin tel" : cl.Telefono) |
+                                            <i class="bi bi-telephone me-1"></i>@(string.IsNullOrEmpty(cl.Telefono) ? "Sin tel" : cl.Telefono) | 
                                             <i class="bi bi-geo-alt me-1"></i>@(string.IsNullOrEmpty(cl.Direccion) ? "Sin dirección" : cl.Direccion)
                                         </div>
                                     </div>
@@ -666,15 +820,135 @@
     }
 </div>
 
+<<<<<<< HEAD
+=======
+<style>
+    .pos-container {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background-color: #f8f9fa;
+        padding-bottom: 90px;
+    }
+
+    .sticky-header-group {
+        position: sticky;
+        top: 0;
+        z-index: 1020;
+        background: #ffffff;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .header-bar {
+        padding: 10px 16px;
+    }
+
+    .categories-wrapper {
+        overflow: hidden;
+    }
+
+    .categories-scroll {
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: thin;
+        padding-bottom: 4px;
+    }
+
+    .categories-scroll::-webkit-scrollbar {
+        height: 5px;
+    }
+
+    .categories-scroll::-webkit-scrollbar-thumb {
+        background: #ced4da;
+        border-radius: 4px;
+    }
+
+    .btn-category {
+        border: none;
+        border-radius: 20px;
+        padding: 8px 18px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+        flex-shrink: 0;
+    }
+
+    .btn-category:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+
+    .cat-selected {
+        outline: 3px solid #000000;
+        transform: scale(1.05);
+    }
+
+    .product-card {
+        cursor: pointer;
+        border-radius: 12px;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        background: #ffffff;
+    }
+
+    .product-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.12) !important;
+    }
+
+    .product-card:active {
+        transform: scale(0.97);
+    }
+
+    .text-truncate-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 2.4em;
+    }
+
+    .bottom-bar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1030;
+    }
+
+    .cart-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0,0,0,0.5);
+        z-index: 1050;
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .cart-panel {
+        width: 100%;
+        max-width: 420px;
+        height: 100%;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+    }
+</style>
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
 
 @code {
     [Parameter]
     public string? ModoInicial { get; set; }
 
     private string modoVenta = "CONTADO";
+    private string folioActual = "1";
     private bool cargando = true;
     private bool guardandoVenta = false;
     private bool mostrarCarrito = false;
+    private bool mostrarModalCantidad = false;
     private bool mostrarModalClientes = false;
     private bool mostrarModalCobro = false;
     private bool mostrarModalStandby = false;
@@ -691,6 +965,10 @@
     private List<ItemCarritoVenta> carrito = new();
     private List<ClienteVentaDto> listaClientes = new();
     private List<ClienteVentaDto> listaClientesFiltrados = new();
+
+    private ProductoVenta? productoSeleccionado;
+    private double cantidadTemporal = 1;
+    private string comentarioTemporal = "";
 
     private ClienteVentaDto? clienteSeleccionado;
     private double descuentoGlobal = 0;
@@ -710,6 +988,7 @@
     private double TotalCalculado => Math.Max(0, SubtotalCalculado - descuentoGlobal);
     private double CambioCalculado => Math.Max(0, montoRecibido - TotalCalculado);
 
+<<<<<<< HEAD
     // --- VARIABLES PAGO MIXTO ---
     private bool esPagoMixto = false;
     private string metodoPagoAgregando = "Efectivo";
@@ -842,6 +1121,8 @@
         montoMetodoAgregando = TotalCalculado;
     }
 
+=======
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
     private string TituloModo => modoVenta switch
     {
         "CREDITO" => "Venta a Crédito",
@@ -881,10 +1162,14 @@
                 _ => "CONTADO"
             };
         }
+<<<<<<< HEAD
         var configNegocio = await _cotizacionService.ObtenerConfiguracion();
         Bascula = configNegocio.Bascula;
         AbrirTeclado = configNegocio.AbrirTeclado;
         Ticket = configNegocio.Ticket;
+=======
+
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
         await CargarDatosIniciales();
     }
 
@@ -1130,6 +1415,7 @@
             categorias = await VentaService.ObtenerCategoriasAsync();
             todosProductos = await VentaService.ObtenerProductosAsync();
             productosFiltrados = todosProductos;
+            folioActual = await VentaService.ObtenerFolioAsync(modoVenta);
         }
         catch (Exception ex)
         {
@@ -1141,6 +1427,7 @@
         }
     }
 
+<<<<<<< HEAD
     private async Task ProcesarBusquedaOEscaneo(KeyboardEventArgs e)
     {
         if (e.Key == "Enter")
@@ -1269,9 +1556,12 @@
         }
     }
 
+=======
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
     private async Task CambiarModo(string nuevoModo)
     {
         modoVenta = nuevoModo;
+        folioActual = await VentaService.ObtenerFolioAsync(modoVenta);
 
         if (modoVenta != "CONTADO" && clienteSeleccionado == null)
         {
@@ -1293,7 +1583,7 @@
 
         if (!string.IsNullOrWhiteSpace(categoriaSeleccionadaNombre))
         {
-            lista = lista.Where(x =>
+            lista = lista.Where(x => 
                 x.Categoria.Equals(categoriaSeleccionadaNombre, StringComparison.OrdinalIgnoreCase) ||
                 (categoriaSeleccionadaId > 0 && x.IdCategoria == categoriaSeleccionadaId));
         }
@@ -1327,7 +1617,48 @@
         _ = JS.InvokeVoidAsync("focusBuscadorPOS");
     }
 
+<<<<<<< HEAD
     private async Task ModificarCantidadCarrito(ItemCarritoVenta item, double delta)
+=======
+    private void AbrirModalCantidad(ProductoVenta prod)
+    {
+        productoSeleccionado = prod;
+        cantidadTemporal = 1;
+        comentarioTemporal = "";
+        mostrarModalCantidad = true;
+    }
+
+    private void ConfirmarAgregarAlCarrito()
+    {
+        if (productoSeleccionado == null || cantidadTemporal <= 0) return;
+
+        var existente = carrito.FirstOrDefault(x => x.ProductoId == productoSeleccionado.Id && x.Comentario == comentarioTemporal);
+        if (existente != null)
+        {
+            existente.Cantidad += cantidadTemporal;
+        }
+        else
+        {
+            carrito.Add(new ItemCarritoVenta
+            {
+                ProductoId = productoSeleccionado.Id,
+                Nombre = productoSeleccionado.Nombre,
+                Precio = productoSeleccionado.Precio,
+                Cantidad = cantidadTemporal,
+                Costo = productoSeleccionado.CostoTotal,
+                Comentario = comentarioTemporal,
+                Categoria = productoSeleccionado.Categoria,
+                Existencia = productoSeleccionado.Existencia,
+                Iva = productoSeleccionado.Iva
+            });
+        }
+
+        mostrarModalCantidad = false;
+        productoSeleccionado = null;
+    }
+
+    private void ModificarCantidadCarrito(ItemCarritoVenta item, double delta)
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
     {
         item.Cantidad += delta;
         if (item.Cantidad <= 0)
@@ -1374,7 +1705,7 @@
         }
         else
         {
-            listaClientesFiltrados = listaClientes.Where(c =>
+            listaClientesFiltrados = listaClientes.Where(c => 
                 c.Nombre.Contains(busquedaCliente, StringComparison.OrdinalIgnoreCase) ||
                 (c.Telefono ?? "").Contains(busquedaCliente, StringComparison.OrdinalIgnoreCase)).ToList();
         }
@@ -1450,7 +1781,11 @@
             var req = new VentaGuardarRequest
             {
                 TipoVenta = modoVenta,
+<<<<<<< HEAD
                 Folio = "",
+=======
+                Folio = folioActual,
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
                 IdCliente = clienteSeleccionado?.Id ?? "0",
                 NombreCliente = clienteSeleccionado?.Nombre ?? "PUBLICO EN GENERAL",
                 DireccionCliente = clienteSeleccionado?.Direccion ?? "",
@@ -1463,6 +1798,7 @@
                 Cambio = modoVenta == "APARTADO" ? 0 : cambioFinal,
                 AbonoInicial = abonoInicial,
                 Restante = TotalCalculado - abonoInicial,
+<<<<<<< HEAD
                 FechaEntrega = modoVenta == "APARTADO" ? fechaEntregaApartado : DateTime.Today,
                 Observaciones = modoVenta == "APARTADO" ? $"Fecha entrega: {fechaEntregaApartado:dd/MM/yyyy}" : "",
                 DatosCotizacion = "",
@@ -1477,6 +1813,9 @@
                          {
                           { metodoPagoSeleccionado, modoVenta == "APARTADO" ? abonoInicial : TotalCalculado }
                          }
+=======
+                Items = new List<ItemCarritoVenta>(carrito)
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
             };
 
             var resultado = await VentaService.GuardarVentaAsync(req);
@@ -1484,7 +1823,13 @@
             if (resultado.Exito)
             {
                 req.Folio = resultado.FolioFinal;
+<<<<<<< HEAD
                 if (Ticket)
+=======
+
+                // Impresión física de Ticket con TicketPrinter
+                try
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
                 {
                     bool deseaImprimir = await JS.InvokeAsync<bool>("confirm", "¿Desea imprimir el ticket de esta venta?");
 
@@ -1511,8 +1856,12 @@
 
                 if (modoVenta == "CONTADO") clienteSeleccionado = null;
                 mostrarModalCobro = false;
+<<<<<<< HEAD
                 await PersistirCarrito();
 
+=======
+                folioActual = await VentaService.ObtenerFolioAsync(modoVenta);
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
                 todosProductos = await VentaService.ObtenerProductosAsync();
                 FiltrarProductos();
 

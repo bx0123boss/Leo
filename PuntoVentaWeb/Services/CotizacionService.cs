@@ -2,7 +2,13 @@ namespace PuntoVentaWeb.Services;
 
 using PuntoVentaWeb.Models;
 using System.Data;
+<<<<<<< HEAD
 using Microsoft.Data.SqlClient;
+=======
+using System.Data.Odbc;
+using System.Data.OleDb;
+using System.Data.SqlClient;
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
 using System.Text.Json;
 
 public class CotizacionService

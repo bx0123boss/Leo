@@ -47,7 +47,10 @@ packages/
 # =========================
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
+<<<<<<< HEAD
 
 token pruebas.txt
 	oken pruebas.txt
 /.context
+=======
+>>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
