@@ -1,4 +1,4 @@
-﻿namespace PuntoVentaWeb.Models
+namespace PuntoVentaWeb.Models
 {
     public class VentaReporte
     {
@@ -9,6 +9,11 @@
         public string Estatus { get; set; } = string.Empty;
         public decimal Descuento { get; set; }
         public string TipoPago { get; set; } = string.Empty;
+        public string TipoPagoNormalizado { get; set; } = string.Empty;
+        public string Cajero { get; set; } = "Sin cajero";
+
+        public bool EsCancelado =>
+            string.Equals(Estatus?.Trim(), "CANCELADO", StringComparison.OrdinalIgnoreCase);
 
         // Desglose Ventas Normales
         public decimal Efectivo { get; set; }

@@ -1,5 +1,6 @@
 @page "/ventas"
 @page "/ventas/{ModoInicial}"
+@using System.Security.Claims
 @using PuntoVentaWeb.Models
 @using PuntoVentaWeb.Services
 @inject CotizacionService _cotizacionService
@@ -8,6 +9,7 @@
 @inject HttpClient Http
 @inject IJSRuntime JS
 @inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
 @implements IAsyncDisposable
 
 <div class="pos-layout">
@@ -682,6 +684,8 @@
 
     private int categoriaSeleccionadaId = 0;
     private string categoriaSeleccionadaNombre = "";
+    private string idUsuarioSesion = "1";
+    private string nombreUsuarioSesion = "Admin";
     private string textoBusqueda = "";
     private string busquedaCliente = "";
 
@@ -872,6 +876,21 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var principal = authState.User;
+
+        if (principal.Identity?.IsAuthenticated == true)
+        {
+            string? idClaim = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            string? nombreClaim = principal.FindFirst(ClaimTypes.Name)?.Value ?? principal.Identity.Name;
+
+            if (!string.IsNullOrWhiteSpace(idClaim))
+                idUsuarioSesion = idClaim.Trim();
+
+            if (!string.IsNullOrWhiteSpace(nombreClaim))
+                nombreUsuarioSesion = nombreClaim.Trim();
+        }
+
         if (!string.IsNullOrEmpty(ModoInicial))
         {
             modoVenta = ModoInicial.ToUpper() switch
@@ -1467,8 +1486,8 @@
                 Observaciones = modoVenta == "APARTADO" ? $"Fecha entrega: {fechaEntregaApartado:dd/MM/yyyy}" : "",
                 DatosCotizacion = "",
                 FolioCotizacion = "",
-                IdUsuario = "1",
-                Usuario = "cajero 1",
+                IdUsuario = idUsuarioSesion,
+                Usuario = nombreUsuarioSesion,
                 Items = new List<ItemCarritoVenta>(carrito),
 
                 PagosDetalle = esPagoMixto

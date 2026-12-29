@@ -43,6 +43,17 @@ namespace JaegerSoft
             { "MOD_WEB", "Módulo Web (Cotizador)" }
         };
 
+        // Permisos que controlan la visibilidad de los módulos del menú web.
+        private Dictionary<string, string> PermisosWebDisponibles = new Dictionary<string, string>
+        {
+            { "WEB_VENTAS", "Punto de Venta (POS)" },
+            { "WEB_COTIZACION", "Nueva Cotización" },
+            { "WEB_CLIENTES", "Nuevo Cliente" },
+            { "WEB_HISTORIAL", "Historial" },
+            { "WEB_PRODUCCION", "Producción" },
+            { "WEB_CONFIGURACION", "Configuración" }
+        };
+
         public frmAsignarPermisos()
         {
             InitializeComponent();
@@ -62,9 +73,16 @@ namespace JaegerSoft
         private void CargarListaDeModulos()
         {
             chkPermisos.Items.Clear();
+            chkPermisosWeb.Items.Clear();
+
             foreach (var modulo in ModulosDisponibles)
             {
                 chkPermisos.Items.Add(modulo.Value);
+            }
+
+            foreach (var permiso in PermisosWebDisponibles)
+            {
+                chkPermisosWeb.Items.Add(permiso.Value);
             }
         }
 
@@ -72,33 +90,73 @@ namespace JaegerSoft
         {
             try
             {
+                var permisos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
                 using (SqlConnection con = new SqlConnection(Conexion.CadSQL))
                 {
                     con.Open();
-                    string query = "SELECT Permiso FROM PermisosUsuario WHERE IdUsuario = '" + IdUsuarioSeleccionado + "'";
+
+                    const string query = "SELECT Permiso FROM PermisosUsuario WHERE IdUsuario = @idUsuario";
                     using (SqlCommand cmd = new SqlCommand(query, con))
-                    using (SqlDataReader reader = cmd.ExecuteReader())
                     {
-                        // Pausamos el evento ItemCheck temporalmente mientras leemos de la BD
-                        _isUpdating = true;
+                        cmd.Parameters.AddWithValue("@idUsuario", IdUsuarioSeleccionado);
 
-                        while (reader.Read())
+                        using (SqlDataReader reader = cmd.ExecuteReader())
                         {
-                            string permisoBD = reader["Permiso"].ToString();
-
-                            if (ModulosDisponibles.ContainsKey(permisoBD))
+                            while (reader.Read())
                             {
-                                string descripcionVisible = ModulosDisponibles[permisoBD];
-                                int index = chkPermisos.Items.IndexOf(descripcionVisible);
-                                if (index != -1)
-                                {
-                                    chkPermisos.SetItemChecked(index, true);
-                                }
+                                if (reader["Permiso"] != DBNull.Value)
+                                    permisos.Add(reader["Permiso"].ToString().Trim());
                             }
                         }
-
-                        _isUpdating = false; // Reactivamos el evento
                     }
+                }
+
+                // Pausamos el evento ItemCheck temporalmente mientras marcamos las casillas.
+                _isUpdating = true;
+
+                try
+                {
+                    for (int i = 0; i < chkPermisos.Items.Count; i++)
+                        chkPermisos.SetItemChecked(i, false);
+
+                    for (int i = 0; i < chkPermisosWeb.Items.Count; i++)
+                        chkPermisosWeb.SetItemChecked(i, false);
+
+                    if (permisos.Contains("ADMIN_TODO"))
+                    {
+                        for (int i = 0; i < chkPermisos.Items.Count; i++)
+                            chkPermisos.SetItemChecked(i, true);
+
+                        for (int i = 0; i < chkPermisosWeb.Items.Count; i++)
+                            chkPermisosWeb.SetItemChecked(i, true);
+                    }
+                    else
+                    {
+                        foreach (var modulo in ModulosDisponibles)
+                        {
+                            if (!permisos.Contains(modulo.Key))
+                                continue;
+
+                            int index = chkPermisos.Items.IndexOf(modulo.Value);
+                            if (index != -1)
+                                chkPermisos.SetItemChecked(index, true);
+                        }
+
+                        foreach (var permiso in PermisosWebDisponibles)
+                        {
+                            if (!permisos.Contains(permiso.Key))
+                                continue;
+
+                            int index = chkPermisosWeb.Items.IndexOf(permiso.Value);
+                            if (index != -1)
+                                chkPermisosWeb.SetItemChecked(index, true);
+                        }
+                    }
+                }
+                finally
+                {
+                    _isUpdating = false;
                 }
             }
             catch (Exception ex)
@@ -132,6 +190,12 @@ namespace JaegerSoft
                     {
                         chkPermisos.SetItemChecked(i, marcarTodo);
                     }
+                }
+
+                // El acceso total también aplica a todos los módulos web.
+                for (int i = 0; i < chkPermisosWeb.Items.Count; i++)
+                {
+                    chkPermisosWeb.SetItemChecked(i, marcarTodo);
                 }
 
                 _isUpdating = false; // Liberamos el evento
@@ -173,35 +237,25 @@ namespace JaegerSoft
                         if (esAdminTotal)
                         {
                             // Si es Admin, guardamos SOLO un registro y nos ahorramos el resto
-                            string queryInsert = "INSERT INTO PermisosUsuario (IdUsuario, Permiso) VALUES ('" + IdUsuarioSeleccionado + "', 'ADMIN_TODO')";
-                            using (SqlCommand cmdIns = new SqlCommand(queryInsert, con, trx))
-                            {
-                                cmdIns.ExecuteNonQuery();
-                            }
+                            InsertarPermiso(con, trx, IdUsuarioSeleccionado, "ADMIN_TODO");
                         }
                         else
                         {
-                            // Si no es admin, guardamos los módulos que haya palomeado individualmente
+                            // Si no es admin, guardamos los módulos de escritorio y web que haya palomeado.
                             foreach (var item in chkPermisos.CheckedItems)
                             {
-                                string clavePermiso = "";
-                                foreach (var kvp in ModulosDisponibles)
-                                {
-                                    if (kvp.Value == item.ToString())
-                                    {
-                                        clavePermiso = kvp.Key;
-                                        break;
-                                    }
-                                }
+                                string clavePermiso = ObtenerClaveModulo(ModulosDisponibles, item.ToString());
 
                                 if (!string.IsNullOrEmpty(clavePermiso))
-                                {
-                                    string queryInsert = "INSERT INTO PermisosUsuario (IdUsuario, Permiso) VALUES ('" + IdUsuarioSeleccionado + "', '" + clavePermiso + "')";
-                                    using (SqlCommand cmdIns = new SqlCommand(queryInsert, con, trx))
-                                    {
-                                        cmdIns.ExecuteNonQuery();
-                                    }
-                                }
+                                    InsertarPermiso(con, trx, IdUsuarioSeleccionado, clavePermiso);
+                            }
+
+                            foreach (var item in chkPermisosWeb.CheckedItems)
+                            {
+                                string clavePermiso = ObtenerClaveModulo(PermisosWebDisponibles, item.ToString());
+
+                                if (!string.IsNullOrEmpty(clavePermiso))
+                                    InsertarPermiso(con, trx, IdUsuarioSeleccionado, clavePermiso);
                             }
                         }
 
@@ -220,6 +274,33 @@ namespace JaegerSoft
             catch (Exception ex)
             {
                 MessageBox.Show("Error guardando permisos: " + ex.Message, "Error Crítico", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private static string ObtenerClaveModulo(Dictionary<string, string> modulos, string descripcionVisible)
+        {
+            foreach (var modulo in modulos)
+            {
+                if (modulo.Value == descripcionVisible)
+                    return modulo.Key;
+            }
+
+            return string.Empty;
+        }
+
+        private static void InsertarPermiso(
+            SqlConnection con,
+            SqlTransaction trx,
+            string idUsuario,
+            string permiso)
+        {
+            const string query = "INSERT INTO PermisosUsuario (IdUsuario, Permiso) VALUES (@idUsuario, @permiso)";
+
+            using (SqlCommand cmd = new SqlCommand(query, con, trx))
+            {
+                cmd.Parameters.AddWithValue("@idUsuario", idUsuario);
+                cmd.Parameters.AddWithValue("@permiso", permiso);
+                cmd.ExecuteNonQuery();
             }
         }
     }
