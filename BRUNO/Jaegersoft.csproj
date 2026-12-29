@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -116,6 +116,9 @@
     <Compile Include="Conexion.cs" />
     <Compile Include="PasswordHasher.cs" />
     <Compile Include="WebSsoHelper.cs" />
+    <Compile Include="frmCliente360.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="frmAbonoApartado.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -557,6 +560,18 @@
     <Compile Include="frmProductoMasVendido.Designer.cs">
       <DependentUpon>frmProductoMasVendido.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmProductosSinMovimiento.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmProductosSinMovimiento.Designer.cs">
+      <DependentUpon>frmProductosSinMovimiento.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmRendimientoCajeros.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmRendimientoCajeros.Designer.cs">
+      <DependentUpon>frmRendimientoCajeros.cs</DependentUpon>
+    </Compile>
     <Compile Include="frmProveedores.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -937,6 +952,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="frmProductoMasVendido.resx">
       <DependentUpon>frmProductoMasVendido.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmProductosSinMovimiento.resx">
+      <DependentUpon>frmProductosSinMovimiento.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmRendimientoCajeros.resx">
+      <DependentUpon>frmRendimientoCajeros.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="frmProveedores.resx">
       <DependentUpon>frmProveedores.cs</DependentUpon>

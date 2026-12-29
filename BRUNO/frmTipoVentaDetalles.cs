@@ -79,6 +79,16 @@ namespace JaegerSoft
             EstilizarBotonAdvertencia(button6);
             EstilizarBotonAdvertencia(button7);
             EstilizarBotonAdvertencia(button8);
+            EstilizarBotonAdvertencia(button9);
+            EstilizarBotonAdvertencia(button10);
+            EstilizarBotonPrimario(btnCliente360);
+        }
+
+        private void btnCliente360_Click(object sender, EventArgs e)
+        {
+            var frm = new frmCliente360();
+            frm.usuario = usuario;
+            frm.Show();
         }
 
         private void button4_Click(object sender, EventArgs e)
@@ -155,6 +165,48 @@ namespace JaegerSoft
             frmConsultaVentasCategoria cat = new frmConsultaVentasCategoria();
             cat.Show();
             this.Close();
+        }
+
+        private void button9_Click(object sender, EventArgs e)
+        {
+            bool abierto = false;
+            foreach (Form frm in Application.OpenForms)
+            {
+                if (frm.GetType() == typeof(frmProductosSinMovimiento))
+                {
+                    MessageBox.Show("Ya existe un módulo de productos sin movimiento abierto", "Alto!", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    abierto = true;
+                    break;
+                }
+            }
+            if (!abierto)
+            {
+                frmProductosSinMovimiento reporte = new frmProductosSinMovimiento();
+                reporte.usuario = usuario;
+                reporte.Show();
+                this.Close();
+            }
+        }
+
+        private void button10_Click(object sender, EventArgs e)
+        {
+            bool abierto = false;
+            foreach (Form frm in Application.OpenForms)
+            {
+                if (frm.GetType() == typeof(frmRendimientoCajeros))
+                {
+                    MessageBox.Show("Ya existe un módulo de rendimiento por cajero abierto", "Alto!", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    abierto = true;
+                    break;
+                }
+            }
+            if (!abierto)
+            {
+                frmRendimientoCajeros reporte = new frmRendimientoCajeros();
+                reporte.usuario = usuario;
+                reporte.Show();
+                this.Close();
+            }
         }
     }
 }

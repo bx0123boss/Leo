@@ -44,6 +44,7 @@ namespace JaegerSoft
             this.button8 = new System.Windows.Forms.Button();
             this.dataGridView1 = new System.Windows.Forms.DataGridView();
             this.button9 = new System.Windows.Forms.Button();
+            this.btnCliente360 = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.SuspendLayout();
             // 
@@ -225,12 +226,25 @@ namespace JaegerSoft
             this.button9.UseVisualStyleBackColor = true;
             this.button9.Click += new System.EventHandler(this.button9_Click);
             // 
+            // btnCliente360
+            // 
+            this.btnCliente360.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold);
+            this.btnCliente360.Location = new System.Drawing.Point(1156, 654);
+            this.btnCliente360.Margin = new System.Windows.Forms.Padding(4);
+            this.btnCliente360.Name = "btnCliente360";
+            this.btnCliente360.Size = new System.Drawing.Size(182, 59);
+            this.btnCliente360.TabIndex = 33;
+            this.btnCliente360.Text = "Expediente 360°";
+            this.btnCliente360.UseVisualStyleBackColor = true;
+            this.btnCliente360.Click += new System.EventHandler(this.btnCliente360_Click);
+            // 
             // frmClientes
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.Black;
             this.ClientSize = new System.Drawing.Size(1352, 778);
+            this.Controls.Add(this.btnCliente360);
             this.Controls.Add(this.button9);
             this.Controls.Add(this.dataGridView1);
             this.Controls.Add(this.button8);
@@ -272,5 +286,6 @@ namespace JaegerSoft
         private System.Windows.Forms.Button button8;
         private System.Windows.Forms.DataGridView dataGridView1;
         private System.Windows.Forms.Button button9;
+        private System.Windows.Forms.Button btnCliente360;
     }
 }

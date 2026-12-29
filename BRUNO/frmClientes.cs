@@ -38,6 +38,7 @@ namespace JaegerSoft
             EstilizarBotonPrimario(button6);
             EstilizarBotonPrimario(button8);
             EstilizarBotonPrimario(button9);
+            EstilizarBotonPrimario(btnCliente360);
             EstilizarTextBox(textBox1);
 
             ds = new DataSet();
@@ -70,16 +71,27 @@ namespace JaegerSoft
             {
                 dataGridView1.CurrentCell = dataGridView1.Rows[0].Cells[1];
                 dataGridView1.Rows[0].Selected = true;
-            }  
+            }
 
-
-
-
-
-
-
-             
         }
+
+        private void btnCliente360_Click(object sender, EventArgs e)
+        {
+            if (dataGridView1.CurrentRow == null)
+            {
+                MessageBox.Show("Por favor, seleccione un cliente.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            string idCli = dataGridView1[0, dataGridView1.CurrentRow.Index].Value?.ToString() ?? "";
+            var frm = new frmCliente360
+            {
+                usuario = usuario,
+                IdClienteInicial = idCli
+            };
+            frm.Show();
+        }  
+
+
 
         private void button1_Click(object sender, EventArgs e)
         {

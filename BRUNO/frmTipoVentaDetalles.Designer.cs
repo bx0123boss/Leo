@@ -38,6 +38,9 @@ namespace JaegerSoft
             this.button6 = new System.Windows.Forms.Button();
             this.button7 = new System.Windows.Forms.Button();
             this.button8 = new System.Windows.Forms.Button();
+            this.button9 = new System.Windows.Forms.Button();
+            this.button10 = new System.Windows.Forms.Button();
+            this.btnCliente360 = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // button2
@@ -148,12 +151,51 @@ namespace JaegerSoft
             this.button8.UseVisualStyleBackColor = true;
             this.button8.Click += new System.EventHandler(this.button8_Click);
             // 
+            // button9
+            // 
+            this.button9.Font = new System.Drawing.Font("Microsoft Sans Serif", 18F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.button9.Location = new System.Drawing.Point(290, 47);
+            this.button9.Margin = new System.Windows.Forms.Padding(4);
+            this.button9.Name = "button9";
+            this.button9.Size = new System.Drawing.Size(267, 67);
+            this.button9.TabIndex = 12;
+            this.button9.Text = "Productos sin Movimiento";
+            this.button9.UseVisualStyleBackColor = true;
+            this.button9.Click += new System.EventHandler(this.button9_Click);
+            // 
+            // button10
+            // 
+            this.button10.Font = new System.Drawing.Font("Microsoft Sans Serif", 18F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.button10.Location = new System.Drawing.Point(290, 130);
+            this.button10.Margin = new System.Windows.Forms.Padding(4);
+            this.button10.Name = "button10";
+            this.button10.Size = new System.Drawing.Size(267, 67);
+            this.button10.TabIndex = 13;
+            this.button10.Text = "Rendimiento por Cajero";
+            this.button10.UseVisualStyleBackColor = true;
+            this.button10.Click += new System.EventHandler(this.button10_Click);
+            // 
+            // btnCliente360
+            // 
+            this.btnCliente360.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold);
+            this.btnCliente360.Location = new System.Drawing.Point(12, 685);
+            this.btnCliente360.Margin = new System.Windows.Forms.Padding(4);
+            this.btnCliente360.Name = "btnCliente360";
+            this.btnCliente360.Size = new System.Drawing.Size(548, 45);
+            this.btnCliente360.TabIndex = 11;
+            this.btnCliente360.Text = "Expediente Cliente 360°";
+            this.btnCliente360.UseVisualStyleBackColor = true;
+            this.btnCliente360.Click += new System.EventHandler(this.btnCliente360_Click);
+            // 
             // frmTipoVentaDetalles
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.ActiveCaptionText;
-            this.ClientSize = new System.Drawing.Size(293, 687);
+            this.ClientSize = new System.Drawing.Size(572, 745);
+            this.Controls.Add(this.btnCliente360);
+            this.Controls.Add(this.button10);
+            this.Controls.Add(this.button9);
             this.Controls.Add(this.button8);
             this.Controls.Add(this.button7);
             this.Controls.Add(this.button6);
@@ -184,5 +226,8 @@ namespace JaegerSoft
         private System.Windows.Forms.Button button6;
         private System.Windows.Forms.Button button7;
         private System.Windows.Forms.Button button8;
+        private System.Windows.Forms.Button button9;
+        private System.Windows.Forms.Button button10;
+        private System.Windows.Forms.Button btnCliente360;
     }
 }
