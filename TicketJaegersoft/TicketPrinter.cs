@@ -328,7 +328,7 @@ public class TicketPrinter
 
                     if (j == lineasProducto.Count - 1)
                     {
-                        e.Graphics.DrawString($"{producto.PrecioUnitario:C}", productFont, Brushes.Black, new Point(215, posicion), sf);
+                        e.Graphics.DrawString(producto.PrecioUnitario == 0 ? "" : $"{producto.PrecioUnitario:C}", productFont, Brushes.Black, new Point(215, posicion), sf);
                         e.Graphics.DrawString($"{producto.Total:C}", productFont, Brushes.Black, new Point(280, posicion), sf);
                     }
 

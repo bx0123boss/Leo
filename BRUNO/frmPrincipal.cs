@@ -23,6 +23,7 @@ namespace JaegerSoft
         public bool IsPuntoB { get; set; } =  false;
         SqlConnection conectar = new SqlConnection(Conexion.CadSQL);
         private Process _procesoTunel;
+        private bool _cerrandoSesion = false;
 
         private bool ArrancarTunelCloudflare()
         {
@@ -135,6 +136,7 @@ namespace JaegerSoft
 
         private void frmPrincipal_Load(object sender, EventArgs e)
         {
+            AgregarBarraUsuario();
              
             try
             {
@@ -172,6 +174,88 @@ namespace JaegerSoft
                 button7.Visible = false;
             }
         }
+        private void AgregarBarraUsuario()
+        {
+            string nombreMostrar = !string.IsNullOrWhiteSpace(Sesion.NombreUsuario)
+                ? Sesion.NombreUsuario
+                : (!string.IsNullOrWhiteSpace(usuario) ? usuario : "Invitado");
+
+            Panel pnlSesion = new Panel
+            {
+                Height = 36,
+                Dock = DockStyle.Top,
+                BackColor = Color.FromArgb(24, 28, 36),
+                Padding = new Padding(12, 4, 12, 4)
+            };
+
+            Label lblUsuarioActual = new Label
+            {
+                Text = "Usuario: " + nombreMostrar,
+                ForeColor = Color.White,
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Dock = DockStyle.Left,
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+
+            Button btnCerrarSesion = new Button
+            {
+                Text = "Cerrar sesión",
+                Width = 120,
+                Height = 26,
+                Dock = DockStyle.Right,
+                Cursor = Cursors.Hand
+            };
+            EstilizarBotonPeligro(btnCerrarSesion);
+            btnCerrarSesion.Click += BtnCerrarSesion_Click;
+
+            pnlSesion.Controls.Add(lblUsuarioActual);
+            pnlSesion.Controls.Add(btnCerrarSesion);
+            this.Controls.Add(pnlSesion);
+            pnlSesion.BringToFront();
+        }
+
+        private void BtnCerrarSesion_Click(object sender, EventArgs e)
+        {
+            DialogResult r = MessageBox.Show(
+                "¿Deseas cerrar la sesión actual?",
+                "Cerrar sesión",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (r != DialogResult.Yes)
+                return;
+
+            _cerrandoSesion = true;
+
+            Sesion.IdUsuario = string.Empty;
+            Sesion.NombreUsuario = string.Empty;
+            Sesion.PermisosActuales.Clear();
+
+            frmLogin login = null;
+            foreach (Form frm in Application.OpenForms)
+            {
+                if (frm is frmLogin existing)
+                {
+                    login = existing;
+                    break;
+                }
+            }
+
+            if (login == null)
+            {
+                login = new frmLogin();
+            }
+            else
+            {
+                login.ResetearParaNuevoLogin();
+            }
+
+            login.Show();
+            login.BringToFront();
+            this.Close();
+        }
+
         private bool FormularioEstaAbierto(Type tipoFormulario)
         {
             foreach (Form frm in Application.OpenForms)
@@ -350,16 +434,11 @@ namespace JaegerSoft
 
         private void button8_Click(object sender, EventArgs e)
         {
-            string url = "http://localhost:5000";
             if (IsServidorActivo)
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = url,
-                        UseShellExecute = true
-                    });
+                    WebSsoHelper.AbrirConSso("/");
                 }
                 catch (Exception ex)
                 {
@@ -428,6 +507,9 @@ namespace JaegerSoft
 
         private void frmPrincipal_FormClosing(object sender, FormClosingEventArgs e)
         {
+            if (_cerrandoSesion)
+                return;
+
             DetenerServidorWeb();
             DetenerTunel();
             Application.Exit();

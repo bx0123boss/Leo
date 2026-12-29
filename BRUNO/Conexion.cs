@@ -26,6 +26,7 @@ namespace JaegerSoft
         public static string Whatsapp;
         public static bool Bascula;
         public static bool Ticket;
+        public static bool MostrarPrecioMayoreo = true;
         public static bool PuntoB;
         public static bool AbrirTeclado { get; internal set; } = false;
 
@@ -57,6 +58,9 @@ namespace JaegerSoft
                             Bascula = Convert.ToBoolean(reader["Bascula"].ToString());
                             PuntoB = Convert.ToBoolean(reader["PuntoB"].ToString());
                             Ticket = Convert.ToBoolean(reader["Ticket"].ToString());
+                            MostrarPrecioMayoreo = reader["MostrarPrecioMayoreo"] == DBNull.Value
+                                ? true
+                                : Convert.ToBoolean(reader["MostrarPrecioMayoreo"]);
                             AbrirTeclado = Convert.ToBoolean(reader["AbrirTeclado"].ToString());
                         }
                     }

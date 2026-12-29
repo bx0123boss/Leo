@@ -29,7 +29,6 @@ public class VentaService
         {
             using var con = new SqlConnection(_sqlConn);
             await con.OpenAsync();
-            // Leemos directo de la tabla Categorias en Access
             string query = "SELECT Id, Nombre FROM Categorias ORDER BY Nombre";
             using var cmd = new SqlCommand(query, con);
             using var reader = await cmd.ExecuteReaderAsync();
@@ -59,13 +58,8 @@ public class VentaService
         }
         catch (Exception ex)
         {
-<<<<<<< HEAD
             _logger.LogError(ex, "Error al obtener categorías desde SQL Server");
             throw new Exception($"Error al cargar Categorias de SQL Server: {ex.Message}");
-=======
-            _logger.LogError(ex, "Error al obtener categorías desde tabla Categorias en Access");
-            throw new Exception($"Error al cargar Categorias de Access: {ex.Message}");
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
         }
         return lista;
     }
@@ -78,14 +72,9 @@ public class VentaService
             using var con = new SqlConnection(_sqlConn);
             await con.OpenAsync();
 
-<<<<<<< HEAD
             string query = "SELECT Id, Nombre, PrecioVenta, PrecioVentaMayoreo, Especial, Categoria, IVA, ImagenUrl FROM Inventario";
             bool filtraCat = !string.IsNullOrWhiteSpace(categoria) && categoria != "0" && categoria != "TODOS";
             if (filtraCat)
-=======
-            string query = "SELECT Id, Nombre, PrecioVenta, PrecioVentaMayoreo, Especial, Existencia, Categoria, IVA FROM Inventario";
-            if (!string.IsNullOrWhiteSpace(categoria) && categoria != "0" && categoria != "TODOS")
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
             {
                 query += " WHERE Categoria = @Categoria";
             }
@@ -110,10 +99,6 @@ public class VentaService
                 if (reader["Especial"] != DBNull.Value)
                     double.TryParse(reader["Especial"].ToString(), out costo);
 
-                double exis = 0;
-                if (reader["Existencia"] != DBNull.Value)
-                    double.TryParse(reader["Existencia"].ToString(), out exis);
-
                 double iva = 0;
                 if (reader["IVA"] != DBNull.Value)
                     double.TryParse(reader["IVA"].ToString(), out iva);
@@ -124,7 +109,6 @@ public class VentaService
                     Nombre = reader["Nombre"]?.ToString() ?? "",
                     Precio = precio,
                     CostoTotal = costo,
-                    Existencia = exis,
                     Categoria = reader["Categoria"]?.ToString() ?? "",
                     Iva = iva,
                     ImagenUrl = reader["ImagenUrl"]?.ToString() ?? "",
@@ -133,31 +117,18 @@ public class VentaService
         }
         catch (Exception ex)
         {
-<<<<<<< HEAD
             _logger.LogError(ex, "Error al obtener productos desde SQL Server");
             throw new Exception($"Error al cargar Inventario de SQL Server: {ex.Message}");
-=======
-            _logger.LogError(ex, "Error al obtener productos desde tabla Inventario en Access");
-            throw new Exception($"Error al cargar Inventario de Access: {ex.Message}");
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
         }
         return lista;
     }
 
-    public async Task<string> ObtenerFolioAsync(string tipoVenta)
+    public async Task<ProductoVenta?> BuscarProductoPorIdAsync(string idProducto)
     {
-        string campoFolio = tipoVenta.ToUpper() switch
-        {
-            "CREDITO" => "FolioCredito",
-            "APARTADO" => "FolioApartado",
-            _ => "FolioContado"
-        };
-
         try
         {
             using var con = new SqlConnection(_sqlConn);
             await con.OpenAsync();
-<<<<<<< HEAD
             string query = "SELECT Id, Nombre, PrecioVenta, PrecioVentaMayoreo, Especial, Categoria, IVA FROM Inventario WHERE Id = @Id";
             using var cmd = new SqlCommand(query, con);
             cmd.Parameters.AddWithValue("@Id", idProducto);
@@ -168,29 +139,31 @@ public class VentaService
                 double precio = 0;
                 if (reader["PrecioVenta"] != DBNull.Value)
                     double.TryParse(reader["PrecioVenta"].ToString(), out precio);
-=======
-            string query = "SELECT Numero FROM Folios WHERE Folio = ?";
-            using var cmd = new OdbcCommand(query, con);
-            cmd.Parameters.AddWithValue("?", campoFolio);
 
-            var val = await cmd.ExecuteScalarAsync();
-            int num = val != null && val != DBNull.Value ? Convert.ToInt32(val) : 1;
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
+                double costo = 0;
+                if (reader["Especial"] != DBNull.Value)
+                    double.TryParse(reader["Especial"].ToString(), out costo);
 
-            if (tipoVenta.ToUpper() == "APARTADO")
-                return "A" + num.ToString("0000");
+                double iva = 0;
+                if (reader["IVA"] != DBNull.Value)
+                    double.TryParse(reader["IVA"].ToString(), out iva);
 
-            return num.ToString();
+                return new ProductoVenta
+                {
+                    Id = reader["Id"]?.ToString() ?? "",
+                    Nombre = reader["Nombre"]?.ToString() ?? "",
+                    Precio = precio,
+                    CostoTotal = costo,
+                    Categoria = reader["Categoria"]?.ToString() ?? "",
+                    Iva = iva
+                };
+            }
         }
         catch (Exception ex)
         {
-<<<<<<< HEAD
             _logger.LogError(ex, "Error al buscar producto por ID en SQL Server");
-=======
-            _logger.LogError(ex, "Error al obtener folio");
-            return "1";
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
         }
+        return null;
     }
 
     public async Task<List<ClienteVentaDto>> BuscarClientesAsync(string busqueda = "")
@@ -365,14 +338,13 @@ public class VentaService
         {
             var fVal = await cmdF.ExecuteScalarAsync();
             int fol = fVal != null && fVal != DBNull.Value ? Convert.ToInt32(fVal) : 1;
-            req.Folio = fol.ToString();
+            req.Folio = "VR" + fol.ToString("0000");
 
             using var cmdUpdF = new SqlCommand("UPDATE Folios SET Numero = @Numero WHERE Folio = 'FolioContado'", con, trans);
             cmdUpdF.Parameters.AddWithValue("@Numero", fol + 1);
             await cmdUpdF.ExecuteNonQueryAsync();
         }
 
-<<<<<<< HEAD
         // 2. CÁLCULO DE UTILIDAD BRUTA
         double totalUtilidadBruta = 0;
         foreach (var it in req.Items)
@@ -416,16 +388,10 @@ public class VentaService
             double descuentoProporcional = totalUtilidadBruta > 0 ? (utilidadBruta / totalUtilidadBruta) * req.Descuento : 0;
             double nuevaUtilidad = utilidadBruta - descuentoProporcional;
 
-=======
-        foreach (var it in req.Items)
-        {
-            double utilidad = Math.Round((it.Precio - it.Costo) * it.Cantidad, 2);
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
             string insertDetalle = @"INSERT INTO VentasContado (FolioVenta, IdProducto, Cantidad, Producto, MontoTotal, idCliente, Fecha, Utilidad, Categoria) 
                                  VALUES (@FolioVenta, @IdProducto, @Cantidad, @Producto, @MontoTotal, @IdCliente, @Fecha, @Utilidad, @Categoria)";
             using (var cmdDet = new SqlCommand(insertDetalle, con, trans))
             {
-<<<<<<< HEAD
                 cmdDet.Parameters.AddWithValue("@FolioVenta", req.Folio);
                 cmdDet.Parameters.AddWithValue("@IdProducto", it.ProductoId);
                 cmdDet.Parameters.AddWithValue("@Cantidad", it.Cantidad);
@@ -435,23 +401,11 @@ public class VentaService
                 cmdDet.Parameters.AddWithValue("@Fecha", fechaStr);
                 cmdDet.Parameters.AddWithValue("@Utilidad", nuevaUtilidad);
                 cmdDet.Parameters.AddWithValue("@Categoria", categoria);
-=======
-                cmdDet.Parameters.AddWithValue("?", req.Folio);
-                cmdDet.Parameters.AddWithValue("?", it.ProductoId);
-                cmdDet.Parameters.AddWithValue("?", it.Cantidad.ToString());
-                cmdDet.Parameters.AddWithValue("?", it.Nombre);
-                cmdDet.Parameters.AddWithValue("?", it.Subtotal.ToString());
-                cmdDet.Parameters.AddWithValue("?", string.IsNullOrEmpty(req.IdCliente) ? "0" : req.IdCliente);
-                cmdDet.Parameters.AddWithValue("?", fechaStr);
-                cmdDet.Parameters.AddWithValue("?", utilidad.ToString());
-                cmdDet.Parameters.AddWithValue("?", it.Categoria ?? "");
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
                 await cmdDet.ExecuteNonQueryAsync();
             }
 
-            using (var cmdInv = new OdbcCommand("UPDATE Inventario SET Existencia = Existencia - ? WHERE Id = ?", con, trans))
+            if (manejaInventario)
             {
-<<<<<<< HEAD
                 double nuevaExistencia = exis - it.Cantidad;
                 using (var cmdInv = new SqlCommand("UPDATE Inventario SET Existencia = @Existencia, FechaUltimaVenta = GETDATE() WHERE Id = @Id AND ManejaInventario = 1", con, trans))
                 {
@@ -471,23 +425,6 @@ public class VentaService
                     cmdK.Parameters.AddWithValue("@Fecha", fechaStr);
                     await cmdK.ExecuteNonQueryAsync();
                 }
-=======
-                cmdInv.Parameters.AddWithValue("?", it.Cantidad);
-                cmdInv.Parameters.AddWithValue("?", it.ProductoId);
-                await cmdInv.ExecuteNonQueryAsync();
-            }
-
-            string kardexQ = @"INSERT INTO Kardex (IdProducto, Tipo, Descripcion, ExistenciaAntes, ExistenciaDespues, Fecha) 
-                               VALUES (?, 'SALIDA', ?, ?, ?, ?)";
-            using (var cmdK = new OdbcCommand(kardexQ, con, trans))
-            {
-                cmdK.Parameters.AddWithValue("?", it.ProductoId);
-                cmdK.Parameters.AddWithValue("?", $"VENTA FOLIO: {req.Folio}");
-                cmdK.Parameters.AddWithValue("?", it.Existencia);
-                cmdK.Parameters.AddWithValue("?", it.Existencia - it.Cantidad);
-                cmdK.Parameters.AddWithValue("?", fechaStr);
-                await cmdK.ExecuteNonQueryAsync();
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
             }
         }
 
@@ -496,7 +433,6 @@ public class VentaService
 
         if (req.PagosDetalle != null && req.PagosDetalle.Count > 0)
         {
-<<<<<<< HEAD
             pagosAProcesar = new Dictionary<string, double>(req.PagosDetalle);
         }
         else
@@ -522,29 +458,6 @@ public class VentaService
                     pagosAProcesar[keyEfectivo] = Math.Max(0, pagosAProcesar[keyEfectivo] - cambioAplicar);
                 }
             }
-=======
-            foreach (var p in req.PagosDetalle)
-            {
-                if (p.Value > 0)
-                {
-                    string qPago = "INSERT INTO VentasPagos (FolioVenta, MetodoPago, Monto) VALUES (?, ?, ?)";
-                    using var cmdP = new OdbcCommand(qPago, con, trans);
-                    cmdP.Parameters.AddWithValue("?", req.Folio);
-                    cmdP.Parameters.AddWithValue("?", p.Key);
-                    cmdP.Parameters.AddWithValue("?", p.Value);
-                    await cmdP.ExecuteNonQueryAsync();
-                }
-            }
-        }
-        else
-        {
-            string qPago = "INSERT INTO VentasPagos (FolioVenta, MetodoPago, Monto) VALUES (?, ?, ?)";
-            using var cmdP = new OdbcCommand(qPago, con, trans);
-            cmdP.Parameters.AddWithValue("?", req.Folio);
-            cmdP.Parameters.AddWithValue("?", req.MetodoPago);
-            cmdP.Parameters.AddWithValue("?", req.Total);
-            await cmdP.ExecuteNonQueryAsync();
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
         }
 
         // Blindaje: lo que se guarda en Ventas y lo que se guarda en Corte/VentasPagos
@@ -609,7 +522,6 @@ public class VentaService
 
     private async Task ProcesarVentaCredito(SqlConnection con, SqlTransaction trans, VentaGuardarRequest req, string fechaStr)
     {
-<<<<<<< HEAD
         // 1. Validar Cliente y Límite de Crédito
         if (string.IsNullOrEmpty(req.IdCliente) || req.IdCliente == "0")
         {
@@ -643,27 +555,20 @@ public class VentaService
         }
 
         // 2. Obtener Folio de Crédito
-=======
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
         string queryFolio = "SELECT Numero FROM Folios WHERE Folio='FolioCredito'";
         using (var cmdF = new SqlCommand(queryFolio, con, trans))
         {
             var fVal = await cmdF.ExecuteScalarAsync();
             int fol = fVal != null && fVal != DBNull.Value ? Convert.ToInt32(fVal) : 1;
-            req.Folio = fol.ToString();
+            req.Folio = "C" + fol.ToString("0000");
 
-<<<<<<< HEAD
             using var cmdUpdF = new SqlCommand("UPDATE Folios SET Numero = Numero + 1 WHERE Folio = 'FolioCredito'", con, trans);
-=======
-            using var cmdUpdF = new OdbcCommand("UPDATE Folios SET Numero = ? WHERE Folio = 'FolioCredito'", con, trans);
-            cmdUpdF.Parameters.AddWithValue("?", fol + 1);
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
             await cmdUpdF.ExecuteNonQueryAsync();
         }
 
+        // 3. Procesar Productos, VentasCredito, Inventario y Kardex
         foreach (var it in req.Items)
         {
-<<<<<<< HEAD
             string categoria = it.Categoria ?? "";
             bool manejaInventario = true;
             double exis = 0;
@@ -685,7 +590,7 @@ public class VentaService
 
             if (manejaInventario && (exis - it.Cantidad) < 0)
             {
-                throw new Exception($"Stock insuficiente en: {it.Nombre}");
+                //throw new Exception($"Stock insuficiente en: {it.Nombre}");
             }
 
             if (manejaInventario)
@@ -698,13 +603,10 @@ public class VentaService
                 }
             }
 
-=======
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
             string insertDet = @"INSERT INTO VentasCredito (FolioVenta, IdProducto, Cantidad, Producto, MontoTotal, IdCliente, Fecha, categoria) 
                                  VALUES (@FolioVenta, @IdProducto, @Cantidad, @Producto, @MontoTotal, @IdCliente, @Fecha, @Categoria)";
             using (var cmdDet = new SqlCommand(insertDet, con, trans))
             {
-<<<<<<< HEAD
                 cmdDet.Parameters.AddWithValue("@FolioVenta", req.Folio);
                 cmdDet.Parameters.AddWithValue("@IdProducto", it.ProductoId);
                 cmdDet.Parameters.AddWithValue("@Cantidad", it.Cantidad);
@@ -865,40 +767,10 @@ public class VentaService
                 cmdDet.Parameters.AddWithValue("@Estatus", estatusApartado);
 
                 
-=======
-                cmdDet.Parameters.AddWithValue("?", req.Folio);
-                cmdDet.Parameters.AddWithValue("?", it.ProductoId);
-                cmdDet.Parameters.AddWithValue("?", it.Cantidad.ToString());
-                cmdDet.Parameters.AddWithValue("?", it.Nombre);
-                cmdDet.Parameters.AddWithValue("?", it.Subtotal.ToString());
-                cmdDet.Parameters.AddWithValue("?", req.IdCliente);
-                cmdDet.Parameters.AddWithValue("?", fechaStr);
-                cmdDet.Parameters.AddWithValue("?", it.Categoria ?? "");
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
                 await cmdDet.ExecuteNonQueryAsync();
-            }
-
-            using (var cmdInv = new OdbcCommand("UPDATE Inventario SET Existencia = Existencia - ? WHERE Id = ?", con, trans))
-            {
-                cmdInv.Parameters.AddWithValue("?", it.Cantidad);
-                cmdInv.Parameters.AddWithValue("?", it.ProductoId);
-                await cmdInv.ExecuteNonQueryAsync();
-            }
-
-            string kardexQ = @"INSERT INTO Kardex (IdProducto, Tipo, Descripcion, ExistenciaAntes, ExistenciaDespues, Fecha) 
-                               VALUES (?, 'SALIDA', ?, ?, ?, ?)";
-            using (var cmdK = new OdbcCommand(kardexQ, con, trans))
-            {
-                cmdK.Parameters.AddWithValue("?", it.ProductoId);
-                cmdK.Parameters.AddWithValue("?", $"VENTA A CREDITO FOLIO: {req.Folio}");
-                cmdK.Parameters.AddWithValue("?", it.Existencia);
-                cmdK.Parameters.AddWithValue("?", it.Existencia - it.Cantidad);
-                cmdK.Parameters.AddWithValue("?", fechaStr);
-                await cmdK.ExecuteNonQueryAsync();
             }
         }
 
-<<<<<<< HEAD
         double abonoGuardar = req.AbonoInicial;
         double granTotal = req.Total;
         double restanteGuardar = Math.Max(0, granTotal - abonoGuardar);
@@ -925,124 +797,6 @@ public class VentaService
             cmdCor.Parameters.AddWithValue("@Monto", abonoGuardar.ToString());
             cmdCor.Parameters.AddWithValue("@FechaHora", fechaStr);
             cmdCor.Parameters.AddWithValue("@Pago", req.MetodoPago ?? "01=EFECTIVO");
-=======
-        if (req.AbonoInicial > 0)
-        {
-            string insertAbono = "INSERT INTO Abonos (Abono, idCliente, Fecha, Nombre, Folio, Estatus) VALUES (?, ?, ?, ?, ?, 'ABONO DE VENTA')";
-            using var cmdAb = new OdbcCommand(insertAbono, con, trans);
-            cmdAb.Parameters.AddWithValue("?", req.AbonoInicial.ToString());
-            cmdAb.Parameters.AddWithValue("?", req.IdCliente);
-            cmdAb.Parameters.AddWithValue("?", fechaStr);
-            cmdAb.Parameters.AddWithValue("?", req.NombreCliente);
-            cmdAb.Parameters.AddWithValue("?", req.Folio);
-            await cmdAb.ExecuteNonQueryAsync();
-
-            string insertCorte = "INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (?, ?, ?, ?)";
-            using var cmdCor = new OdbcCommand(insertCorte, con, trans);
-            cmdCor.Parameters.AddWithValue("?", $"Abono de la venta a credito folio {req.Folio}");
-            cmdCor.Parameters.AddWithValue("?", req.AbonoInicial.ToString());
-            cmdCor.Parameters.AddWithValue("?", fechaStr);
-            cmdCor.Parameters.AddWithValue("?", req.MetodoPago);
-            await cmdCor.ExecuteNonQueryAsync();
-        }
-
-        double saldoPendiente = req.Total - req.AbonoInicial;
-        string insertVenta2 = "INSERT INTO Ventas2 (Monto, Fecha, Folio, IdCliente, Estatus, Saldo) VALUES (?, ?, ?, ?, 'COBRADO', ?)";
-        using (var cmdV2 = new OdbcCommand(insertVenta2, con, trans))
-        {
-            cmdV2.Parameters.AddWithValue("?", req.Total.ToString());
-            cmdV2.Parameters.AddWithValue("?", fechaStr);
-            cmdV2.Parameters.AddWithValue("?", req.Folio);
-            cmdV2.Parameters.AddWithValue("?", req.IdCliente);
-            cmdV2.Parameters.AddWithValue("?", saldoPendiente.ToString());
-            await cmdV2.ExecuteNonQueryAsync();
-        }
-
-        string updateCliente = "UPDATE Clientes SET Adeudo = Adeudo + ? WHERE Id = ?";
-        using (var cmdCl = new OdbcCommand(updateCliente, con, trans))
-        {
-            cmdCl.Parameters.AddWithValue("?", saldoPendiente);
-            cmdCl.Parameters.AddWithValue("?", req.IdCliente);
-            await cmdCl.ExecuteNonQueryAsync();
-        }
-    }
-
-    private async Task ProcesarVentaApartado(OdbcConnection con, OdbcTransaction trans, VentaGuardarRequest req, string fechaStr)
-    {
-        string queryFolio = "SELECT Numero FROM Folios WHERE Folio='FolioApartado'";
-        int fol = 1;
-        using (var cmdF = new OdbcCommand(queryFolio, con, trans))
-        {
-            var fVal = await cmdF.ExecuteScalarAsync();
-            fol = fVal != null && fVal != DBNull.Value ? Convert.ToInt32(fVal) : 1;
-            req.Folio = "A" + fol.ToString("0000");
-
-            using var cmdUpdF = new OdbcCommand("UPDATE Folios SET Numero = ? WHERE Folio = 'FolioApartado'", con, trans);
-            cmdUpdF.Parameters.AddWithValue("?", fol + 1);
-            await cmdUpdF.ExecuteNonQueryAsync();
-        }
-
-        foreach (var it in req.Items)
-        {
-            string insertDet = @"INSERT INTO VentasApartados (FolioVenta, idProducto, Cantidad, Producto, MontoTotal, IdCliente, Fecha, Estatus) 
-                                 VALUES (?, ?, ?, ?, ?, ?, ?, 'DESCONTADO DE INVENTARIO')";
-            using (var cmdDet = new OdbcCommand(insertDet, con, trans))
-            {
-                cmdDet.Parameters.AddWithValue("?", req.Folio);
-                cmdDet.Parameters.AddWithValue("?", it.ProductoId);
-                cmdDet.Parameters.AddWithValue("?", it.Cantidad.ToString());
-                cmdDet.Parameters.AddWithValue("?", it.Nombre);
-                cmdDet.Parameters.AddWithValue("?", it.Subtotal.ToString());
-                cmdDet.Parameters.AddWithValue("?", req.IdCliente);
-                cmdDet.Parameters.AddWithValue("?", fechaStr);
-                await cmdDet.ExecuteNonQueryAsync();
-            }
-
-            using (var cmdInv = new OdbcCommand("UPDATE Inventario SET Existencia = Existencia - ? WHERE Id = ?", con, trans))
-            {
-                cmdInv.Parameters.AddWithValue("?", it.Cantidad);
-                cmdInv.Parameters.AddWithValue("?", it.ProductoId);
-                await cmdInv.ExecuteNonQueryAsync();
-            }
-
-            string kardexQ = @"INSERT INTO Kardex (IdProducto, Tipo, Descripcion, ExistenciaAntes, ExistenciaDespues, Fecha) 
-                               VALUES (?, 'SALIDA', ?, ?, ?, ?)";
-            using (var cmdK = new OdbcCommand(kardexQ, con, trans))
-            {
-                cmdK.Parameters.AddWithValue("?", it.ProductoId);
-                cmdK.Parameters.AddWithValue("?", $"APARTADO DE ARTICULO FOLIO: {req.Folio}");
-                cmdK.Parameters.AddWithValue("?", it.Existencia);
-                cmdK.Parameters.AddWithValue("?", it.Existencia - it.Cantidad);
-                cmdK.Parameters.AddWithValue("?", fechaStr);
-                await cmdK.ExecuteNonQueryAsync();
-            }
-        }
-
-        double abono = req.AbonoInicial;
-        double restante = req.Total - abono;
-        string insertApartado = @"INSERT INTO Apartados (MontoTotal, Fecha, Folio, IdCliente, NombreCliente, Abono, Restante) 
-                                  VALUES (?, ?, ?, ?, ?, ?, ?)";
-        using (var cmdAp = new OdbcCommand(insertApartado, con, trans))
-        {
-            cmdAp.Parameters.AddWithValue("?", req.Total.ToString());
-            cmdAp.Parameters.AddWithValue("?", fechaStr);
-            cmdAp.Parameters.AddWithValue("?", req.Folio);
-            cmdAp.Parameters.AddWithValue("?", req.IdCliente);
-            cmdAp.Parameters.AddWithValue("?", req.NombreCliente);
-            cmdAp.Parameters.AddWithValue("?", abono.ToString());
-            cmdAp.Parameters.AddWithValue("?", restante.ToString());
-            await cmdAp.ExecuteNonQueryAsync();
-        }
-
-        if (abono > 0)
-        {
-            string insertCorte = "INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (?, ?, ?, ?)";
-            using var cmdCor = new OdbcCommand(insertCorte, con, trans);
-            cmdCor.Parameters.AddWithValue("?", $"Abono del apartado con folio {req.Folio}");
-            cmdCor.Parameters.AddWithValue("?", abono.ToString());
-            cmdCor.Parameters.AddWithValue("?", fechaStr);
-            cmdCor.Parameters.AddWithValue("?", req.MetodoPago);
->>>>>>> parent of 1b5e28a (Actualizacion de proyecto sin credenciales)
             await cmdCor.ExecuteNonQueryAsync();
         }
     }

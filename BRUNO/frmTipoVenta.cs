@@ -94,16 +94,11 @@ namespace JaegerSoft
 
         private void button3_Click(object sender, EventArgs e)
         {
-            string url = "http://localhost:5000/ventas";
             if (IsServidorActivo)
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = url,
-                        UseShellExecute = true
-                    });
+                    WebSsoHelper.AbrirConSso("/ventas");
                 }
                 catch (Exception ex)
                 {

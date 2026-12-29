@@ -14,9 +14,6 @@ namespace JaegerSoft
     public partial class frmAgregarUsuario : Form
     {
         public string idUsuario;
-        SqlConnection conectar = new SqlConnection(Conexion.CadSQL);
-        //SqlConnection conectar = new SqlConnection(@"Provider=Microsoft.ACE.OLEDB.12.0;Data Source=\\192.168.9.101\Jaeger Soft\Joyeria.accdb");
-        SqlCommand cmd;
         public frmAgregarUsuario()
         {
             InitializeComponent();
@@ -30,32 +27,61 @@ namespace JaegerSoft
                 {
                     if (cmbTipo.Text != "" && txtUsuario.Text != "" && txtPass.Text != "")
                     {
-                        cmd = new SqlCommand("select count(*) from Usuarios where Usuario='" + txtUsuario.Text + "';", conectar);
-                        int valor = int.Parse(cmd.ExecuteScalar().ToString());
-                        if (valor == 0)
+                        string usuario = txtUsuario.Text.Trim();
+                        string passHash = PasswordHasher.Hash(txtPass.Text);
+
+                        try
                         {
-                            cmd = new SqlCommand("insert into Usuarios(Usuario, Contraseña, Tipo) values('" + txtUsuario.Text + "','" + txtPass.Text + "','" + cmbTipo.Text + "');", conectar);
-                            cmd.ExecuteNonQuery();
-                            MessageBox.Show("Se ha agregado el usuario con exito", "Agregar Usuario", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                            frmUsuarios user = new frmUsuarios();
-                            user.Show();
-                            this.Close();
+                            using (var con = new SqlConnection(Conexion.CadSQL))
+                            {
+                                con.Open();
+                                int valor;
+                                using (var cmdCount = new SqlCommand("SELECT COUNT(*) FROM Usuarios WHERE Usuario = @usuario;", con))
+                                {
+                                    cmdCount.Parameters.AddWithValue("@usuario", usuario);
+                                    valor = Convert.ToInt32(cmdCount.ExecuteScalar());
+                                }
+
+                                if (valor == 0)
+                                {
+                                    using (var cmdIns = new SqlCommand("INSERT INTO Usuarios (Usuario, Contraseña, Tipo) VALUES (@usuario, @pass, @tipo);", con))
+                                    {
+                                        cmdIns.Parameters.AddWithValue("@usuario", usuario);
+                                        cmdIns.Parameters.AddWithValue("@pass", passHash);
+                                        cmdIns.Parameters.AddWithValue("@tipo", cmbTipo.Text);
+                                        cmdIns.ExecuteNonQuery();
+                                    }
+                                    MessageBox.Show("Se ha agregado el usuario con exito", "Agregar Usuario", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                    frmUsuarios user = new frmUsuarios();
+                                    user.Show();
+                                    this.Close();
+                                }
+                                else if (this.Text != "Editar")
+                                {
+                                    MessageBox.Show("Ya existe un usuario con ese nombre de usuario", "ERROR", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                    txtUsuario.Clear();
+                                    txtPass.Clear();
+                                    textBox1.Clear();
+                                }
+                                else
+                                {
+                                    using (var cmdUpd = new SqlCommand("UPDATE Usuarios SET Contraseña = @pass WHERE Id = @id AND Usuario = @usuario;", con))
+                                    {
+                                        cmdUpd.Parameters.AddWithValue("@pass", passHash);
+                                        cmdUpd.Parameters.AddWithValue("@id", idUsuario);
+                                        cmdUpd.Parameters.AddWithValue("@usuario", usuario);
+                                        cmdUpd.ExecuteNonQuery();
+                                    }
+                                    MessageBox.Show("Se ha editado el usuario con exito", "Editar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                    frmUsuarios user = new frmUsuarios();
+                                    user.Show();
+                                    this.Close();
+                                }
+                            }
                         }
-                        else if(this.Text != "Editar")
+                        catch (Exception ex)
                         {
-                            MessageBox.Show("Ya existe un usuario con ese nombre de usuario", "ERROR", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                            txtUsuario.Clear();
-                            txtPass.Clear();
-                            textBox1.Clear();
-                        }
-                        else
-                        {
-                            cmd = new SqlCommand("UPDATE Usuarios set Contraseña='" + txtPass.Text + "' Where Id=" + idUsuario+ " and Usuario = '"+ txtUsuario.Text+"';", conectar);
-                            cmd.ExecuteNonQuery();
-                            MessageBox.Show("Se ha editado el usuario con exito", "Editar", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                            frmUsuarios user = new frmUsuarios();
-                            user.Show();
-                            this.Close();
+                            MessageBox.Show("Error al guardar el usuario: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }
                     else
@@ -81,7 +107,6 @@ namespace JaegerSoft
 
         private void frmAgregarUsuario_Load(object sender, EventArgs e)
         {
-            conectar.Open();
         }
     }
 }

@@ -69,11 +69,22 @@ namespace JaegerSoft
                     Doble = (Costo * 2);
                     Veinte = Math.Truncate(Doble * 1.12);
                     Utilidad = Doble - Veinte;
-                    cmd = new SqlCommand("UPDATE Inventario Set PrecioCompra='" + Math.Truncate(Costo) + "', PrecioVenta='" + Math.Truncate(Veinte) + "', Utilidad='" + Math.Truncate(Utilidad) + "' where Id='" + id + "';", conectar);
-                    cmd.ExecuteNonQuery();
+                    using (var cmdInv = new SqlCommand("UPDATE Inventario SET PrecioCompra = @pc, PrecioVenta = @pv, Utilidad = @ut WHERE Id = @id;", conectar))
+                    {
+                        cmdInv.Parameters.AddWithValue("@pc", Math.Truncate(Costo).ToString());
+                        cmdInv.Parameters.AddWithValue("@pv", Math.Truncate(Veinte).ToString());
+                        cmdInv.Parameters.AddWithValue("@ut", Math.Truncate(Utilidad).ToString());
+                        cmdInv.Parameters.AddWithValue("@id", id);
+                        cmdInv.ExecuteNonQuery();
+                    }
                 }
-                cmd = new SqlCommand("UPDATE Linea set Linea='" + txtLinea.Text + "', Cantidad='" + txtNumero.Text + "' where Linea='" + line + "';", conectar);
-                cmd.ExecuteNonQuery();
+                using (var cmdLin = new SqlCommand("UPDATE Linea SET Linea = @linea, Cantidad = @cantidad WHERE Linea = @lineAnt;", conectar))
+                {
+                    cmdLin.Parameters.AddWithValue("@linea", txtLinea.Text);
+                    cmdLin.Parameters.AddWithValue("@cantidad", txtNumero.Text);
+                    cmdLin.Parameters.AddWithValue("@lineAnt", line);
+                    cmdLin.ExecuteNonQuery();
+                }
                 MessageBox.Show("Se ha actualizado la Linea con exito", "Editado", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.Close();
             }

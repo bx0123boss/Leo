@@ -156,7 +156,7 @@ La versión web fue agregando columnas a tablas heredadas:
 
 | Tabla | Columnas solo en SQL |
 | :--- | :--- |
-| `Configuracion` | `Ticket` |
+| `Configuracion` | `Ticket`, `MostrarPrecioMayoreo` |
 | `ProduccionLotes` | `Cancelado`, `FechaCancelado`, `UsuarioCancelado` |
 
 El ETL inserta **solo las columnas que existen en Access**, así que esas quedan en `NULL`

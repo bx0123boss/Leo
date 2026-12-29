@@ -19,12 +19,17 @@ namespace JaegerSoft
 
         private void frmInventariosFisicos_Load(object sender, EventArgs e)
         {
-            conectar.Open();
-            ds = new DataSet();
-            da = new SqlDataAdapter("Select * from Fisico where Fecha >='" + dateTimePicker1.Value.ToString("yyyy-MM-dd") + " 00:00:00' and Fecha <='" + dateTimePicker1.Value.ToString("yyyy-MM-dd") + " 23:59:59';", conectar);
-            da.Fill(ds, "Id");
-            dataGridView1.DataSource = ds.Tables["Id"];
-            dataGridView1.Columns[0].Visible = false;
+            if(Conexion.lugar != "CROQUETERIA")
+            { 
+                conectar.Open();
+                ds = new DataSet();
+                da = new SqlDataAdapter("Select * from Fisico where Fecha >='" + dateTimePicker1.Value.ToString("yyyy-MM-dd") + " 00:00:00' and Fecha <='" + dateTimePicker1.Value.ToString("yyyy-MM-dd") + " 23:59:59';", conectar);
+                da.Fill(ds, "Id");
+                dataGridView1.DataSource = ds.Tables["Id"];
+                dataGridView1.Columns[0].Visible = false;
+                button1.Visible= true;
+                dataGridView1.Visible = true;
+            }
         }
 
         private void dateTimePicker1_ValueChanged(object sender, EventArgs e)
@@ -43,8 +48,8 @@ namespace JaegerSoft
                     frmFisicoDetallado detalles = new frmFisicoDetallado();
                     detalles.fisico = dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString();
                     detalles.lblFecha.Text = dataGridView1[1, dataGridView1.CurrentRow.Index].Value.ToString();
-                    detalles.Show();
-                    this.Close();
+                    detalles.ShowDialog();
+                    
                 }
             else
             {
@@ -55,8 +60,8 @@ namespace JaegerSoft
         private void button2_Click(object sender, EventArgs e)
         {
             frmFisico fis = new frmFisico();
-            fis.Show();
-            this.Close();
+            fis.ShowDialog();
+            
         }
     }
 }

@@ -784,7 +784,11 @@ namespace JaegerSoft
 
         private void button13_Click(object sender, EventArgs e)
         {
-            DialogResult dialogResult = MessageBox.Show("¿Desea imprimir un reporte para capturar el inventario fisico?", "Alto!", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            DialogResult dialogResult = MessageBox.Show(
+                "¿Desea imprimir un reporte para capturar el inventario fisico?",
+                "Alto!",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
 
             if (dialogResult == DialogResult.Yes)
             {
@@ -796,12 +800,16 @@ namespace JaegerSoft
                     Workbook wb = xla.Workbooks.Add(XlSheetType.xlWorksheet);
                     Worksheet ws = (Worksheet)xla.ActiveSheet;
 
+                    // Encabezados
                     ws.Cells[1, 1] = "ID";
                     ws.Cells[1, 2] = "Nombre";
                     ws.Cells[1, 3] = "Existen";
                     ws.Cells[1, 4] = "Fisico";
-
                     ws.Range["A1", "D1"].Font.Bold = true;
+
+                    // Forzar TODA la columna A (ID) como formato TEXTO antes de insertar los datos
+                    // Así Excel respetará los ceros a la izquierda (ej. "061" no se convertirá en 61)
+                    ws.Columns[1].NumberFormat = "@";
 
                     int cont = 1;
 
@@ -810,9 +818,10 @@ namespace JaegerSoft
                         foreach (var producto in listaCompletaInventario)
                         {
                             cont++;
-                            ws.Cells[cont, 1] = producto.Id;
+                            // Anteponer un apóstrofe (') garantiza además que OLEDB lo lea siempre como texto
+                            ws.Cells[cont, 1] = "'" + producto.Id;
                             ws.Cells[cont, 2] = producto.Nombre;
-                            ws.Cells[cont, 3] = producto.ExistenciaTotal.ToString(); // Mostrar el stock total al empleado
+                            ws.Cells[cont, 3] = producto.ExistenciaTotal.ToString();
                         }
                     }
 
@@ -824,9 +833,13 @@ namespace JaegerSoft
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("Error al generar el reporte de Excel: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Error al generar el reporte de Excel: " + ex.Message,
+                                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
-                using (this.Cursor = Cursors.Default) { }
+                finally
+                {
+                    this.Cursor = Cursors.Default;
+                }
             }
             else
             {

@@ -1,4 +1,4 @@
-﻿USE [PuntoDeVenta];
+USE [PuntoDeVenta];
 GO
 -- Limpiar tablas previas incompatibles
 DROP TABLE IF EXISTS dbo.[ConsignaCliente];
@@ -186,6 +186,8 @@ CREATE TABLE dbo.[Configuracion] (
     [WhatsAppAccessToken] NVARCHAR(MAX) NULL,
     [WhatsAppApiVersion] NVARCHAR(255) NULL,
     [AbrirTeclado] BIT NULL,
+    [Ticket] BIT NULL,
+    [MostrarPrecioMayoreo] BIT NULL CONSTRAINT [DF_Configuracion_MostrarPrecioMayoreo] DEFAULT (1),
     CONSTRAINT [PK_Configuracion] PRIMARY KEY CLUSTERED ([Id])
 );
 END

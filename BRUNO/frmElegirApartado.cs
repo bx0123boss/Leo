@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -62,7 +62,7 @@ namespace JaegerSoft
             }
             else
             {
-                frmApartados apart = new frmApartados();
+                 frmApartados apart = new frmApartados();
                 apart.Show();
                 this.Close();
             } 
@@ -79,16 +79,11 @@ namespace JaegerSoft
         {
 
 
-            string url = "http://localhost:5000/agenda";
             if (IsServidorActivo)
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = url,
-                        UseShellExecute = true
-                    });
+                    WebSsoHelper.AbrirConSso("/agenda");
                 }
                 catch (Exception ex)
                 {
@@ -97,7 +92,7 @@ namespace JaegerSoft
             }
             else
             {
-                MessageBox.Show("Servidor inactivo.\n\nContacte a soporte técnico para actualizar su sistema o verificar la instalación.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Servidor inactivo.\n\nContacte a soporte tÃ©cnico para actualizar su sistema o verificar la instalaciÃ³n.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
     }

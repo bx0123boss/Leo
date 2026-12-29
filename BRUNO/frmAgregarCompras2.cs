@@ -141,29 +141,76 @@ namespace JaegerSoft
             {
                 idInsertado = reader[0].ToString();
             }
-            for (int i = 0; i < dataGridView1.RowCount; i++)
+            using (var trans = conectar.BeginTransaction())
             {
-                string id = dataGridView1[0, i].Value.ToString();
-                string nombre = dataGridView1[1, i].Value.ToString();
-                double existencias = Convert.ToDouble(dataGridView1[2, i].Value.ToString());
-                double mov = Convert.ToDouble(dataGridView1[3, i].Value.ToString());
-                double suma = Convert.ToDouble(dataGridView1[4, i].Value.ToString());
-
-                bool manejaInventario = true;
-                cmd = new SqlCommand("SELECT ManejaInventario FROM Inventario WHERE Id='" + id + "';", conectar);
-                object resM = cmd.ExecuteScalar();
-                if (resM != null && resM != DBNull.Value) manejaInventario = Convert.ToBoolean(resM);
-
-                if (manejaInventario)
+                try
                 {
-                    cmd = new SqlCommand("UPDATE Inventario SET Existencia='" + suma + "' where Id='" + id + "' AND ManejaInventario = 1;", conectar);
-                    cmd.ExecuteNonQuery();
-                    cmd = new SqlCommand("insert into Kardex (IdProducto,Tipo,Descripcion,ExistenciaAntes,ExistenciaDespues,Fecha,Precio) values('" + id + "','ENTRADA','EXISTENCIA POR: "+movimiento+", FOLIO: " + idInsertado + "'," + existencias + ",'" + suma + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','NA');", conectar);
-                    cmd.ExecuteNonQuery();
-                }
+                    DateTime ahora = DateTime.Now;
+                    for (int i = 0; i < dataGridView1.RowCount; i++)
+                    {
+                        string id = dataGridView1[0, i].Value.ToString();
+                        string nombre = dataGridView1[1, i].Value.ToString();
+                        decimal mov = Convert.ToDecimal(dataGridView1[3, i].Value);
 
-                cmd = new SqlCommand("INSERT INTO ComprasMovimientos(Folio,IdProducto,Nombre,ExistenciasAntiguas,Movimiento,ExistenciasActuales,Tipo,Fecha) VALUES ('" + idInsertado + "','" + id + "','" + nombre + "','" + existencias + "','" + mov + "','" + suma + "','" + movimiento + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "');", conectar);
-                cmd.ExecuteNonQuery();
+                        bool manejaInventario = true;
+                        decimal existenciaRealAntes = Convert.ToDecimal(dataGridView1[2, i].Value);
+                        using (var cmdSel = new SqlCommand("SELECT Existencia, ManejaInventario FROM Inventario WHERE Id = @id;", conectar, trans))
+                        {
+                            cmdSel.Parameters.AddWithValue("@id", id);
+                            using (var rd = cmdSel.ExecuteReader())
+                            {
+                                if (rd.Read())
+                                {
+                                    existenciaRealAntes = Convert.ToDecimal(rd["Existencia"]);
+                                    if (rd["ManejaInventario"] != DBNull.Value)
+                                        manejaInventario = Convert.ToBoolean(rd["ManejaInventario"]);
+                                }
+                            }
+                        }
+
+                        decimal existenciaRealDespues = existenciaRealAntes + mov;
+                        if (manejaInventario)
+                        {
+                            using (var cmdUpd = new SqlCommand("UPDATE Inventario SET Existencia = Existencia + @mov WHERE Id = @id AND ManejaInventario = 1;", conectar, trans))
+                            {
+                                cmdUpd.Parameters.AddWithValue("@mov", mov);
+                                cmdUpd.Parameters.AddWithValue("@id", id);
+                                cmdUpd.ExecuteNonQuery();
+                            }
+                            using (var cmdKardex = new SqlCommand("INSERT INTO Kardex (IdProducto, Tipo, Descripcion, ExistenciaAntes, ExistenciaDespues, Fecha, Precio) VALUES (@id, 'ENTRADA', @desc, @antes, @despues, @fecha, 'NA');", conectar, trans))
+                            {
+                                cmdKardex.Parameters.AddWithValue("@id", id);
+                                cmdKardex.Parameters.AddWithValue("@desc", "EXISTENCIA POR: " + movimiento + ", FOLIO: " + idInsertado);
+                                cmdKardex.Parameters.AddWithValue("@antes", existenciaRealAntes);
+                                cmdKardex.Parameters.AddWithValue("@despues", existenciaRealDespues);
+                                cmdKardex.Parameters.AddWithValue("@fecha", ahora);
+                                cmdKardex.ExecuteNonQuery();
+                            }
+                        }
+
+                        using (var cmdMov = new SqlCommand("INSERT INTO ComprasMovimientos (Folio, IdProducto, Nombre, ExistenciasAntiguas, Movimiento, ExistenciasActuales, Tipo, Fecha) VALUES (@folio, @id, @nombre, @antes, @mov, @actual, @tipo, @fecha);", conectar, trans))
+                        {
+                            cmdMov.Parameters.AddWithValue("@folio", idInsertado);
+                            cmdMov.Parameters.AddWithValue("@id", id);
+                            cmdMov.Parameters.AddWithValue("@nombre", nombre);
+                            cmdMov.Parameters.AddWithValue("@antes", existenciaRealAntes);
+                            cmdMov.Parameters.AddWithValue("@mov", mov);
+                            cmdMov.Parameters.AddWithValue("@actual", existenciaRealDespues);
+                            cmdMov.Parameters.AddWithValue("@tipo", movimiento);
+                            cmdMov.Parameters.AddWithValue("@fecha", ahora);
+                            cmdMov.ExecuteNonQuery();
+                        }
+                    }
+
+                    trans.Commit();
+                }
+                catch (Exception ex)
+                {
+                    trans.Rollback();
+                    conectar.Close();
+                    MessageBox.Show("Error al registrar el movimiento de inventario: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
             }
             MessageBox.Show("SE HA AGREGADO AL INVENTARIO CON EXITO", "CERRAR ORDEN", MessageBoxButtons.OK, MessageBoxIcon.Information);
             frmCompras com = new frmCompras();

@@ -42,6 +42,7 @@ namespace JaegerSoft
             this.ckbMediaCarta = new System.Windows.Forms.CheckBox();
             this.ckbBascula = new System.Windows.Forms.CheckBox();
             this.ckbTicket = new System.Windows.Forms.CheckBox();
+            this.ckbMostrarPrecioMayoreo = new System.Windows.Forms.CheckBox();
             this.grpEncabezado.SuspendLayout();
             this.grpPie.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picLogo)).BeginInit();
@@ -219,12 +220,25 @@ namespace JaegerSoft
             this.ckbTicket.Text = "Imprimir Ticket";
             this.ckbTicket.UseVisualStyleBackColor = true;
             // 
+            // ckbMostrarPrecioMayoreo
+            // 
+            this.ckbMostrarPrecioMayoreo.AutoSize = true;
+            this.ckbMostrarPrecioMayoreo.Font = new System.Drawing.Font("Microsoft Sans Serif", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.ckbMostrarPrecioMayoreo.ForeColor = System.Drawing.Color.White;
+            this.ckbMostrarPrecioMayoreo.Location = new System.Drawing.Point(270, 355);
+            this.ckbMostrarPrecioMayoreo.Name = "ckbMostrarPrecioMayoreo";
+            this.ckbMostrarPrecioMayoreo.Size = new System.Drawing.Size(290, 29);
+            this.ckbMostrarPrecioMayoreo.TabIndex = 61;
+            this.ckbMostrarPrecioMayoreo.Text = "Mostrar precio mayoreo";
+            this.ckbMostrarPrecioMayoreo.UseVisualStyleBackColor = true;
+            // 
             // frmConfiguracionTicket
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.Black;
             this.ClientSize = new System.Drawing.Size(800, 425);
+            this.Controls.Add(this.ckbMostrarPrecioMayoreo);
             this.Controls.Add(this.ckbTicket);
             this.Controls.Add(this.ckbBascula);
             this.Controls.Add(this.ckbMediaCarta);
@@ -261,5 +275,6 @@ namespace JaegerSoft
         private System.Windows.Forms.CheckBox ckbMediaCarta;
         private System.Windows.Forms.CheckBox ckbBascula;
         private System.Windows.Forms.CheckBox ckbTicket;
+        private System.Windows.Forms.CheckBox ckbMostrarPrecioMayoreo;
     }
 }

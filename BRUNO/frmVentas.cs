@@ -102,6 +102,20 @@ namespace JaegerSoft
             }
         }
 
+        private bool ProductoTieneIva(int fila)
+        {
+            string impuesto = Convert.ToString(dataGridView1[7, fila].Value)?.Trim();
+            return string.Equals(impuesto, "IVA(16)", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // La utilidad se calcula sobre el precio de venta sin IVA solo cuando el producto sí lo incluye.
+        // Si el producto es "NO INCLUYE IVA", se usa el precio de venta completo.
+        private double PrecioVentaParaUtilidad(int fila)
+        {
+            double precioVenta = Convert.ToDouble(dataGridView1[2, fila].Value.ToString());
+            return ProductoTieneIva(fila) ? Math.Round(precioVenta / 1.16, 2) : precioVenta;
+        }
+
         private void button3_Click(object sender, EventArgs e)
         {
 
@@ -469,9 +483,15 @@ namespace JaegerSoft
                         List<Producto> productos = new List<Producto>();
                         for (int i = 0; i < dataGridView1.RowCount; i++)
                         {
-                            double venta = Convert.ToDouble(dataGridView1[2, i].Value.ToString()) * Convert.ToDouble(dataGridView1[0, i].Value.ToString());
-                            double compra = Convert.ToDouble(dataGridView1[8, i].Value.ToString()) * Convert.ToDouble(dataGridView1[0, i].Value.ToString());
-                            totalUtilidad += (venta - compra);
+                            double cantidad = Convert.ToDouble(dataGridView1[0, i].Value.ToString());
+                            double venta = PrecioVentaParaUtilidad(i) * cantidad;
+                            double compra = Convert.ToDouble(dataGridView1[8, i].Value.ToString()) * cantidad;
+                            string comentario = dataGridView1[9, i].Value.ToString();
+                            if (Conexion.lugar != "CROQUETERIA" && comentario != "00" && txtDescuento.Text != "100")
+                            {
+                                totalUtilidad += (venta - compra);
+                            }
+                            
                         }
 
                         for (int i = 0; i < dataGridView1.RowCount; i++)
@@ -482,12 +502,12 @@ namespace JaegerSoft
                             double montoFila = Convert.ToDouble(dataGridView1[3, i].Value.ToString());
                             string nombreProd = dataGridView1[1, i].Value.ToString();
                             double precioCompra = Convert.ToDouble(dataGridView1[8, i].Value.ToString());
-
+                            string comentario =  dataGridView1[9, i].Value.ToString();
                             productos.Add(new Producto
                             {
                                 Nombre = nombreProd,
                                 Cantidad = cantidad,
-                                PrecioUnitario = precioVenta,
+                                PrecioUnitario = Conexion.lugar == "CROQUETERIA" ? 0 : precioVenta,
                                 Total = montoFila,
                             });
 
@@ -539,18 +559,21 @@ namespace JaegerSoft
                                     cmd.ExecuteNonQuery();
                                 }
                             }
-                            double utilidad = (precioVenta * cantidad) - (precioCompra * cantidad);
+                            double utilidad = (PrecioVentaParaUtilidad(i) * cantidad) - (precioCompra * cantidad);
                             double descuentoProporcional = totalUtilidad > 0 ? (utilidad / totalUtilidad) * descuento : 0;
                             double nuevaUtilidad = utilidad - descuentoProporcional;
-
-                            string queryVentasContado = "insert into VentasContado(FolioVenta,IdProducto,Cantidad,Producto,MontoTotal,idCliente,Fecha,Utilidad, Categoria) values('" + lblFolio.Text + "','" + idProd + "','" + cantidad + "','" + nombreProd + "','" + montoFila + "','" + (string.IsNullOrEmpty(idCliente) ? "0" : idCliente) + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + nuevaUtilidad + "','" + categoria + "');";
+                            if (Conexion.lugar == "CROQUETERIA" && comentario == "00" && txtDescuento.Text == "100")
+                            {
+                                nuevaUtilidad = 0;
+                            }
+                                string queryVentasContado = "insert into VentasContado(FolioVenta,IdProducto,Cantidad,Producto,MontoTotal,idCliente,Fecha,Utilidad, Categoria, Comentario) values('" + lblFolio.Text + "','" + idProd + "','" + cantidad + "','" + nombreProd + "','" + montoFila + "','" + (string.IsNullOrEmpty(idCliente) ? "0" : idCliente) + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + nuevaUtilidad + "','" + categoria + "', '"+comentario+"');";
                             using (var cmd = new SqlCommand(queryVentasContado, con, transaccion))
                             {
                                 cmd.ExecuteNonQuery();
                             }
 
                             string precioStr = "" + Math.Round(montoFila, 2);
-                            if (dataGridView1[7, i].Value.ToString() == "IVA(16)")
+                            if (ProductoTieneIva(i))
                             {
                                 IVA += Convert.ToDouble(precioStr) - (Convert.ToDouble(precioStr) / 1.16);
                             }
@@ -609,8 +632,12 @@ namespace JaegerSoft
                                     cmdPago.Parameters.AddWithValue("@Monto", pago.Value);
                                     cmdPago.ExecuteNonQuery();
                                 }
-                                using (var cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora,Pago) Values('Venta a contado folio " + lblFolio.Text + "','" + pago.Value + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + pago.Key + "');", con, transaccion))
+                                using (var cmd = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@Concepto, @Monto, @FechaHora, @Pago);", con, transaccion))
                                 {
+                                    cmd.Parameters.AddWithValue("@Concepto", "Venta a contado folio " + lblFolio.Text);
+                                    cmd.Parameters.AddWithValue("@Monto", pago.Value);
+                                    cmd.Parameters.AddWithValue("@FechaHora", DateTime.Now);
+                                    cmd.Parameters.AddWithValue("@Pago", pago.Key);
                                     cmd.ExecuteNonQuery();
                                 }
                             }
@@ -853,7 +880,7 @@ namespace JaegerSoft
                             cmdSub.ExecuteNonQuery();
 
                             // 2. Sumar al mostrador (Inventario)
-                            var cmdAdd = new SqlCommand("UPDATE Inventario SET Existencia = Existencia + @qty WHERE Id = @id", conectar, trans);
+                            var cmdAdd = new SqlCommand("UPDATE Inventario SET Existencia = Existencia + @qty WHERE Id = @id AND ManejaInventario = 1", conectar, trans);
                             cmdAdd.Parameters.AddWithValue("@qty", cant);
                             cmdAdd.Parameters.AddWithValue("@id", cod);
                             cmdAdd.ExecuteNonQuery();

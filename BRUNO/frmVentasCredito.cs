@@ -255,8 +255,14 @@ namespace JaegerSoft
                 }
                 cmd = new SqlCommand("insert into Ventas2(Monto,Fecha,Folio,IdCliente,Estatus, Saldo) values('" + lblTotal.Text + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + folioVenta + "','" + idCliente + "','COBRADO'," + total + ");", conectar, trans);
                 cmd.ExecuteNonQuery();
-                cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora,Pago) Values('Abono de la venta a credito folio " + folioVenta + "','" + txtAbono.Text + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + cmbPago.Text + "');", conectar,trans);
-                cmd.ExecuteNonQuery();
+                using (var cmdCorte = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@Concepto, @Monto, @FechaHora, @Pago);", conectar, trans))
+                {
+                    cmdCorte.Parameters.AddWithValue("@Concepto", "Abono de la venta a credito folio " + folioVenta);
+                    cmdCorte.Parameters.AddWithValue("@Monto", txtAbono.Text);
+                    cmdCorte.Parameters.AddWithValue("@FechaHora", DateTime.Now);
+                    cmdCorte.Parameters.AddWithValue("@Pago", cmbPago.Text);
+                    cmdCorte.ExecuteNonQuery();
+                }
                 cmd = new SqlCommand("UPDATE Clientes SET Adeudo = @adeudo WHERE Id = @id", conectar, trans);
                 cmd.Parameters.AddWithValue("@adeudo", nuevoAdeudo);
                 cmd.Parameters.AddWithValue("@id", idCliente);
@@ -902,7 +908,7 @@ namespace JaegerSoft
                             cmdSub.ExecuteNonQuery();
 
                             // 2. Sumar al mostrador (Inventario)
-                            var cmdAdd = new SqlCommand("UPDATE Inventario SET Existencia = Existencia + @qty WHERE Id = @id", conectar, trans);
+                            var cmdAdd = new SqlCommand("UPDATE Inventario SET Existencia = Existencia + @qty WHERE Id = @id AND ManejaInventario = 1", conectar, trans);
                             cmdAdd.Parameters.AddWithValue("@qty", cant);
                             cmdAdd.Parameters.AddWithValue("@id", cod);
                             cmdAdd.ExecuteNonQuery();

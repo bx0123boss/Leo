@@ -35,11 +35,35 @@ namespace JaegerSoft
             }
             else
             {
-                double monto = 0;
-                double.TryParse(txtIngreso.Text, out monto);
-                conectar.Open();
-                cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora,Pago) Values('Salida en caja por concepto: " + txtConcepto.Text + "',-" + txtIngreso.Text + ",'" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','01=EFECTIVO');", conectar);
-                cmd.ExecuteNonQuery();
+                if (!decimal.TryParse(txtIngreso.Text, NumberStyles.Any, CultureInfo.CurrentCulture, out decimal monto) || monto <= 0)
+                {
+                    MessageBox.Show("Ingrese un monto válido mayor a cero.", "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                string concepto = "Salida en caja por concepto: " + txtConcepto.Text.Trim();
+                try
+                {
+                    using (var con = new SqlConnection(Conexion.CadSQL))
+                    {
+                        con.Open();
+                        using (var cmdInsert = new SqlCommand(
+                            "INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@concepto, @monto, @fechaHora, @pago);", con))
+                        {
+                            cmdInsert.Parameters.AddWithValue("@concepto", concepto);
+                            cmdInsert.Parameters.AddWithValue("@monto", -monto);
+                            cmdInsert.Parameters.AddWithValue("@fechaHora", DateTime.Now);
+                            cmdInsert.Parameters.AddWithValue("@pago", "01=EFECTIVO");
+                            cmdInsert.ExecuteNonQuery();
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al registrar el retiro: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
                 // =========================================================
                 // IMPRESIÓN DEL COMPROBANTE DE RETIRO CON LA CLASE GENÉRICA
                 // =========================================================
@@ -70,7 +94,6 @@ namespace JaegerSoft
                     ticket.Print(Conexion.impresora);
                 }
                 MessageBox.Show("Se ha retirado efectivo con exito", "EFECTIVO RETIRADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                conectar.Close();
                 this.Close();
             }
         }

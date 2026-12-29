@@ -47,6 +47,8 @@ namespace JaegerSoft
                                 bool mediaCarta = Convert.ToBoolean(reader["MediaCarta"]);
                                 bool bascula = Convert.ToBoolean(reader["Bascula"]);
                                 bool ticket = Convert.ToBoolean(reader["Ticket"]);
+                                bool mostrarPrecioMayoreo = reader["MostrarPrecioMayoreo"] == DBNull.Value
+                                    || Convert.ToBoolean(reader["MostrarPrecioMayoreo"]);
 
                                 // Convertimos el texto con | a líneas separadas
                                 txtEncabezado.Text = datos.Replace("|", Environment.NewLine);
@@ -56,6 +58,7 @@ namespace JaegerSoft
                                 ckbBascula.Checked = bascula;
                                 ckbMediaCarta.Checked = mediaCarta;
                                 ckbTicket.Checked = ticket;
+                                ckbMostrarPrecioMayoreo.Checked = mostrarPrecioMayoreo;
                                 if (File.Exists(logo))
                                     picLogo.Image = System.Drawing.Image.FromFile(logo);
                             }
@@ -84,7 +87,7 @@ namespace JaegerSoft
                 {
                     conexion.Open();
 
-                    string query = "UPDATE Configuracion SET DatosTicket = @datos, PieDeTicket = @pie, LogoPath = @logo, Whatsapp = @whats, Bascula = @bascula, MediaCarta = @mediaCarta, Ticket = @ticket WHERE Id = @id";
+                    string query = "UPDATE Configuracion SET DatosTicket = @datos, PieDeTicket = @pie, LogoPath = @logo, Whatsapp = @whats, Bascula = @bascula, MediaCarta = @mediaCarta, Ticket = @ticket, MostrarPrecioMayoreo = @mostrarPrecioMayoreo WHERE Id = @id";
 
                     using (var cmd = new SqlCommand(query, conexion))
                     {
@@ -95,6 +98,7 @@ namespace JaegerSoft
                         bool bascula = ckbBascula.Checked;
                         bool mediaCarta = ckbMediaCarta.Checked;
                         bool ticket = ckbTicket.Checked;
+                        bool mostrarPrecioMayoreo = ckbMostrarPrecioMayoreo.Checked;
 
                         cmd.Parameters.AddWithValue("@datos", datos);
                         cmd.Parameters.AddWithValue("@pie", pie);
@@ -102,8 +106,9 @@ namespace JaegerSoft
                         cmd.Parameters.AddWithValue("@whats", whatsapp);
                         cmd.Parameters.AddWithValue("@bascula", bascula);
                         cmd.Parameters.AddWithValue("@mediaCarta", mediaCarta);
-                        cmd.Parameters.AddWithValue("@ticket", mediaCarta);
-                        cmd.Parameters.AddWithValue("@id", ticket);
+                        cmd.Parameters.AddWithValue("@ticket", ticket);
+                        cmd.Parameters.AddWithValue("@mostrarPrecioMayoreo", mostrarPrecioMayoreo);
+                        cmd.Parameters.AddWithValue("@id", idConfiguracion);
 
                         cmd.ExecuteNonQuery();
                         Conexion.CargarConfiguracion(idConfiguracion);

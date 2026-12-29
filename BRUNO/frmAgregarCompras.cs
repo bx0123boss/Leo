@@ -59,26 +59,84 @@ namespace JaegerSoft
                 folioExp++;
                 txtFolio.Text = folioExp + "";
             }
-            for (int i = 0; i < dataGridView1.RowCount; i++)
+            using (var trans = conectar.BeginTransaction())
             {
-                bool manejaInventario = true;
-                cmd = new SqlCommand("SELECT ManejaInventario FROM Inventario WHERE Id='" + dataGridView1[3, i].Value.ToString() + "';", conectar);
-                object resM = cmd.ExecuteScalar();
-                if (resM != null && resM != DBNull.Value) manejaInventario = Convert.ToBoolean(resM);
-
-                if (manejaInventario)
+                try
                 {
-                    cmd = new SqlCommand("UPDATE Inventario set Existencia='" + dataGridView1[5, i].Value.ToString() + "' Where Id='" + dataGridView1[3, i].Value.ToString() + "' AND ManejaInventario = 1;", conectar);
-                    cmd.ExecuteNonQuery();
-                    cmd = new SqlCommand("insert into Kardex (IdProducto,Tipo,Descripcion,ExistenciaAntes,ExistenciaDespues,Fecha) values('" + dataGridView1[3, i].Value.ToString() + "','ENTRADA','COMPRA DE ARTICULO FOLIO: " + txtFolio.Text + "'," + dataGridView1[4, i].Value.ToString() + ",'" + dataGridView1[5, i].Value.ToString() + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "');", conectar);
-                    cmd.ExecuteNonQuery();
-                }
+                    DateTime ahora = DateTime.Now;
+                    for (int i = 0; i < dataGridView1.RowCount; i++)
+                    {
+                        string idProd = dataGridView1[3, i].Value.ToString();
+                        string nombreProd = dataGridView1[1, i].Value.ToString();
+                        decimal cantAntes = Convert.ToDecimal(dataGridView1[4, i].Value);
+                        decimal cantNueva = Convert.ToDecimal(dataGridView1[5, i].Value);
+                        decimal delta = cantNueva - cantAntes;
 
-                cmd = new SqlCommand("insert into ComprasC(FolioCompra,IdProducto,CantidadAnterior,CantidadActual,Producto,Fecha) values('" + txtFolio.Text + "','" + dataGridView1[3, i].Value.ToString() + "','" + dataGridView1[4, i].Value.ToString() + "','" + dataGridView1[5, i].Value.ToString() + "','" + dataGridView1[1, i].Value.ToString() + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "');", conectar);
-                cmd.ExecuteNonQuery();
+                        bool manejaInventario = true;
+                        decimal existenciaRealAntes = cantAntes;
+                        using (var cmdSel = new SqlCommand("SELECT Existencia, ManejaInventario FROM Inventario WHERE Id = @id;", conectar, trans))
+                        {
+                            cmdSel.Parameters.AddWithValue("@id", idProd);
+                            using (var rd = cmdSel.ExecuteReader())
+                            {
+                                if (rd.Read())
+                                {
+                                    existenciaRealAntes = Convert.ToDecimal(rd["Existencia"]);
+                                    if (rd["ManejaInventario"] != DBNull.Value)
+                                        manejaInventario = Convert.ToBoolean(rd["ManejaInventario"]);
+                                }
+                            }
+                        }
+
+                        decimal existenciaRealDespues = existenciaRealAntes + delta;
+                        if (manejaInventario)
+                        {
+                            using (var cmdUpd = new SqlCommand("UPDATE Inventario SET Existencia = Existencia + @delta WHERE Id = @id AND ManejaInventario = 1;", conectar, trans))
+                            {
+                                cmdUpd.Parameters.AddWithValue("@delta", delta);
+                                cmdUpd.Parameters.AddWithValue("@id", idProd);
+                                cmdUpd.ExecuteNonQuery();
+                            }
+                            using (var cmdKardex = new SqlCommand("INSERT INTO Kardex (IdProducto, Tipo, Descripcion, ExistenciaAntes, ExistenciaDespues, Fecha) VALUES (@id, 'ENTRADA', @desc, @antes, @despues, @fecha);", conectar, trans))
+                            {
+                                cmdKardex.Parameters.AddWithValue("@id", idProd);
+                                cmdKardex.Parameters.AddWithValue("@desc", "COMPRA DE ARTICULO FOLIO: " + txtFolio.Text);
+                                cmdKardex.Parameters.AddWithValue("@antes", existenciaRealAntes);
+                                cmdKardex.Parameters.AddWithValue("@despues", existenciaRealDespues);
+                                cmdKardex.Parameters.AddWithValue("@fecha", ahora);
+                                cmdKardex.ExecuteNonQuery();
+                            }
+                        }
+
+                        using (var cmdCompC = new SqlCommand("INSERT INTO ComprasC (FolioCompra, IdProducto, CantidadAnterior, CantidadActual, Producto, Fecha) VALUES (@folio, @id, @antes, @actual, @prod, @fecha);", conectar, trans))
+                        {
+                            cmdCompC.Parameters.AddWithValue("@folio", txtFolio.Text);
+                            cmdCompC.Parameters.AddWithValue("@id", idProd);
+                            cmdCompC.Parameters.AddWithValue("@antes", existenciaRealAntes);
+                            cmdCompC.Parameters.AddWithValue("@actual", existenciaRealDespues);
+                            cmdCompC.Parameters.AddWithValue("@prod", nombreProd);
+                            cmdCompC.Parameters.AddWithValue("@fecha", ahora);
+                            cmdCompC.ExecuteNonQuery();
+                        }
+                    }
+
+                    using (var cmdComp = new SqlCommand("INSERT INTO Compras (Fecha, Folio, Tipo) VALUES (@fecha, @folio, 'COMPRA');", conectar, trans))
+                    {
+                        cmdComp.Parameters.AddWithValue("@fecha", ahora);
+                        cmdComp.Parameters.AddWithValue("@folio", txtFolio.Text);
+                        cmdComp.ExecuteNonQuery();
+                    }
+
+                    trans.Commit();
+                }
+                catch (Exception ex)
+                {
+                    trans.Rollback();
+                    conectar.Close();
+                    MessageBox.Show("Error al guardar la compra: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
             }
-            cmd = new SqlCommand("insert into Compras(Fecha,Folio,Tipo) values('" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + txtFolio.Text + "','COMPRA');", conectar);
-            cmd.ExecuteNonQuery();
             MessageBox.Show("Compra realizada con exito", "COMPRA REALIZADA", MessageBoxButtons.OK, MessageBoxIcon.Information);
             this.Close();            
             frmCompras vent = new frmCompras();

@@ -65,7 +65,6 @@ namespace JaegerSoft
             textBox2.Focus();
         }
 
-        // Método auxiliar para ocultar columnas por NOMBRE y no por número de índice
         private void OcultarColumnasInternas()
         {
             if (dataGridView1.Columns.Contains("Especial"))
@@ -74,7 +73,8 @@ namespace JaegerSoft
             if (dataGridView1.Columns.Contains("IVA"))
                 dataGridView1.Columns["IVA"].Visible = false;
 
-            dataGridView1.Columns[4].Visible = !Sesion.TienePermiso("EXISTENCIAS");
+            if (dataGridView1.Columns.Contains("Existencia"))
+                dataGridView1.Columns["Existencia"].Visible = Sesion.TienePermiso("EXISTENCIAS");
         }
 
         private void button1_Click(object sender, EventArgs e)

@@ -30,10 +30,13 @@ namespace JaegerSoft
             EstilizarDataGridView(this.dataGridView1);
 
             // Botones
-            EstilizarBotonPrimario(this.button1);     // Abono
+            if(Conexion.lugar != "BON PAN")
+            {
+                this.button1.Visible = true; 
+                EstilizarBotonPrimario(this.button1);     // Abono
+            }
             EstilizarBotonPrimario(this.button2);     // Detalles
             EstilizarBotonAdvertencia(this.button3);  // Pendientes
-            EstilizarBotonAdvertencia(this.button4);  // Agenda
 
             // TextBoxes
             EstilizarTextBox(this.textBox1);
@@ -184,6 +187,11 @@ namespace JaegerSoft
             frmListaPendientes lista = new frmListaPendientes();
             lista.Show();
             this.Close();
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

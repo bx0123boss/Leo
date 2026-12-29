@@ -10,9 +10,6 @@ namespace JaegerSoft
 {
     public partial class frmLogin : frmBase
     {
-        SqlConnection conectar = new SqlConnection(Conexion.CadSQL);
-        SqlCommand cmd;
-
         public frmLogin()
         {
             InitializeComponent();
@@ -43,26 +40,40 @@ namespace JaegerSoft
                     this.BackgroundImage = Image.FromFile(rutaImagen);
                 }
 
-                StreamWriter sw = new StreamWriter(@"MODIFICACION.txt");
-                sw.WriteLine(DateTime.Now.ToShortDateString() + " ");
-                sw.WriteLine(DateTime.Now.ToShortTimeString());
-                sw.Close();
+                using (StreamWriter sw = new StreamWriter(@"MODIFICACION.txt"))
+                {
+                    sw.WriteLine(DateTime.Now.ToShortDateString() + " ");
+                    sw.WriteLine(DateTime.Now.ToShortTimeString());
+                }
             }
             catch (Exception ex)
             {
                 Console.WriteLine("Exception: " + ex.Message);
             }
 
-            conectar.Open();
-            DataTable dt = new DataTable();
-            cmd = new SqlCommand("Select Id,Usuario from Usuarios;", conectar);
-            SqlDataAdapter da = new SqlDataAdapter(cmd);
-            da.Fill(dt);
-            txtUsuario.DisplayMember = "Usuario";
-            txtUsuario.ValueMember = "Id";
-            txtUsuario.DataSource = dt;
-            txtUsuario.SelectedIndex = -1;
-            ValidarCajaYLicencia();
+            try
+            {
+                using (var con = new SqlConnection(Conexion.CadSQL))
+                {
+                    con.Open();
+                    DataTable dt = new DataTable();
+                    using (var cmd = new SqlCommand("SELECT Id, Usuario FROM Usuarios ORDER BY Usuario;", con))
+                    using (var da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                    txtUsuario.DisplayMember = "Usuario";
+                    txtUsuario.ValueMember = "Id";
+                    txtUsuario.DataSource = dt;
+                    txtUsuario.SelectedIndex = -1;
+
+                    ValidarCajaYLicencia(con);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al conectar con la base de datos: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
 
             this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
             txtUsuario.Focus();
@@ -107,122 +118,147 @@ namespace JaegerSoft
                 return;
             }
 
-            // Validar Credenciales
-            cmd = new SqlCommand("select * from Usuarios where Usuario='" + txtUsuario.Text + "' and Contraseña='" + txtContraseña.Text + "';", conectar);
-            SqlDataReader reader = cmd.ExecuteReader();
-            if (reader.Read())
+            string usuario = txtUsuario.Text.Trim();
+            string idUsuario = null;
+            string hashAlmacenado = null;
+            string estadoInicio = null;
+
+            try
             {
-                // Guardamos los datos básicos en la Sesión
-                Sesion.IdUsuario = reader["Id"].ToString();
-                Sesion.NombreUsuario = txtUsuario.Text;
-
-                // 1. Limpiamos cualquier permiso viejo por seguridad
-                Sesion.PermisosActuales.Clear();
-
-                // 2. Traemos sus permisos asignados desde Access
-                try
+                using (var con = new SqlConnection(Conexion.CadSQL))
                 {
-                    string queryPermisos = "SELECT Permiso FROM PermisosUsuario WHERE IdUsuario = '" + Sesion.IdUsuario + "'";
-                    using (SqlCommand cmdPermisos = new SqlCommand(queryPermisos, conectar))
+                    con.Open();
+
+                    // 1. Validar credenciales con consulta parametrizada (solo columnas necesarias)
+                    using (var cmdUser = new SqlCommand("SELECT Id, Contraseña FROM Usuarios WHERE Usuario = @usuario;", con))
                     {
-                        using (SqlDataReader rdrPermisos = cmdPermisos.ExecuteReader())
+                        cmdUser.Parameters.AddWithValue("@usuario", usuario);
+                        using (var reader = cmdUser.ExecuteReader())
                         {
-                            while (rdrPermisos.Read())
+                            if (reader.Read())
                             {
-                                Sesion.PermisosActuales.Add(rdrPermisos["Permiso"].ToString().ToUpper());
+                                idUsuario = reader["Id"].ToString();
+                                hashAlmacenado = reader["Contraseña"] != DBNull.Value ? reader["Contraseña"].ToString() : string.Empty;
                             }
                         }
                     }
-                }
-                catch (Exception exPermisos)
-                {
-                    MessageBox.Show("Error al cargar permisos: " + exPermisos.Message);
-                }
 
-                reader.Close(); // Cerramos el lector de usuarios antes de hacer otra consulta
-
-                // 3. Consultar el estado de inicio del sistema (caja abierta o cerrada)
-                using (SqlCommand cmdEstado = new SqlCommand("SELECT Caja FROM Fech WHERE Id = 1", conectar))
-                {
-                    using (SqlDataReader rdrEstado = cmdEstado.ExecuteReader())
+                    if (idUsuario == null || !PasswordHasher.Verify(txtContraseña.Text, hashAlmacenado))
                     {
-                        if (rdrEstado.Read())
-                        {
-                            string estadoInicio = rdrEstado["Caja"].ToString();
+                        MessageBox.Show("Contraseña incorrecta, favor de verificar.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        txtContraseña.Clear();
+                        txtContraseña.Focus();
+                        return;
+                    }
 
-                            if (estadoInicio == "0")
-                            {
-                                // Abrir caja
-                                frmAbrirCaja caja = new frmAbrirCaja();
-                                caja.usuario = Sesion.NombreUsuario;
-                                // caja.id = idMesero; // Descomenta y asigna si tu formulario de caja lo requiere
-                                // caja.nombre = txtUsuario.Text; // Descomenta si lo requiere
-                                caja.ShowDialog();
-                                this.Hide();
-                            }
-                            else
-                            {
-                                // Ir al Form principal
-                                frmPrincipal principal = new frmPrincipal();
-                                principal.usuario = Sesion.NombreUsuario;
-                                // principal.id = idMesero; // Descomenta si lo requiere
-                                // principal.lblUser.Text = txtUsuario.Text; // Descomenta si lo requiere
-                                principal.Show();
-                                this.Hide();
-                            }
-                        }
-                        else
+                    // Guardamos los datos básicos en la Sesión
+                    Sesion.IdUsuario = idUsuario;
+                    Sesion.NombreUsuario = usuario;
+                    Sesion.PermisosActuales.Clear();
+
+                    // 2. Traer permisos asignados de forma parametrizada
+                    try
+                    {
+                        using (var cmdPermisos = new SqlCommand("SELECT Permiso FROM PermisosUsuario WHERE IdUsuario = @idUsuario;", con))
                         {
-                            MessageBox.Show("No se encontró información del estado del sistema.",
-                                          "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            cmdPermisos.Parameters.AddWithValue("@idUsuario", idUsuario);
+                            using (var rdrPermisos = cmdPermisos.ExecuteReader())
+                            {
+                                while (rdrPermisos.Read())
+                                {
+                                    Sesion.PermisosActuales.Add(rdrPermisos["Permiso"].ToString().ToUpper());
+                                }
+                            }
                         }
                     }
-                }
+                    catch (Exception exPermisos)
+                    {
+                        MessageBox.Show("Error al cargar permisos: " + exPermisos.Message);
+                    }
 
-                CerrarTeclado();
+                    // 3. Consultar el estado de inicio del sistema (caja abierta o cerrada)
+                    using (var cmdEstado = new SqlCommand("SELECT Caja FROM Fech WHERE Id = 1;", con))
+                    {
+                        object resEstado = cmdEstado.ExecuteScalar();
+                        if (resEstado != null && resEstado != DBNull.Value)
+                            estadoInicio = resEstado.ToString();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al validar usuario: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (estadoInicio == null)
+            {
+                MessageBox.Show("No se encontró información del estado del sistema.",
+                              "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (estadoInicio == "0")
+            {
+                frmAbrirCaja caja = new frmAbrirCaja();
+                caja.usuario = Sesion.NombreUsuario;
+                caja.ShowDialog();
+                this.Hide();
             }
             else
             {
-                MessageBox.Show("Contraseña incorrecta, favor de verificar.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                txtContraseña.Clear();
-                txtContraseña.Focus();
-                reader.Close();
+                frmPrincipal principal = new frmPrincipal();
+                principal.usuario = Sesion.NombreUsuario;
+                principal.Show();
+                this.Hide();
+            }
+
+            CerrarTeclado();
+        }
+
+        private void ValidarCajaYLicencia(SqlConnection con)
+        {
+            int caja = -1;
+            DateTime? fechaLicencia = null;
+
+            using (var cmdLic = new SqlCommand("SELECT Caja, Fecha FROM Fech WHERE Id = 2;", con))
+            using (var reader = cmdLic.ExecuteReader())
+            {
+                if (reader.Read())
+                {
+                    caja = Convert.ToInt32(reader["Caja"]);
+                    if (reader["Fecha"] != DBNull.Value)
+                        fechaLicencia = Convert.ToDateTime(reader["Fecha"]);
+                }
+            }
+
+            if (caja == 0)
+            {
+                BloquearLogin();
+            }
+            else if (caja == 1 && fechaLicencia.HasValue && fechaLicencia.Value.Date <= DateTime.Now)
+            {
+                using (var cmdUpd = new SqlCommand("UPDATE Fech SET Caja = '0', Fecha = @fecha WHERE Id = 2;", con))
+                {
+                    cmdUpd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                    cmdUpd.ExecuteNonQuery();
+                }
+                BloquearLogin();
+            }
+            else if (caja == 2 && fechaLicencia.HasValue && fechaLicencia.Value.Date <= DateTime.Now)
+            {
+                MessageBox.Show("Se requiere mantenimiento del sistema, contacte a soporte tecnico para auxiliarle", "¡Atención!", MessageBoxButtons.OK, MessageBoxIcon.Hand);
             }
         }
 
-        private void ValidarCajaYLicencia()
+        public void ResetearParaNuevoLogin()
         {
-            cmd = new SqlCommand("select * from Fech where Id=2;", conectar);
-            SqlDataReader reader = cmd.ExecuteReader();
-            if (reader.Read())
-            {
-                int caja = Convert.ToInt32(Convert.ToString(reader[1].ToString()));
-                if (caja == 0)
-                {
-                    BloquearLogin();
-                }
-                else if (caja == 1)
-                {
-                    string[] fecha = reader[2].ToString().Split(' ');
-                    DateTime fecha1 = Convert.ToDateTime(fecha[0]);
-                    if (fecha1 <= DateTime.Now)
-                    {
-                        cmd = new SqlCommand("UPDATE Fech set Caja='0', Fecha='" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "' where Id=2;", conectar);
-                        cmd.ExecuteNonQuery();
-                        BloquearLogin();
-                    }
-                }
-                else if (caja == 2)
-                {
-                    string[] fecha = reader[2].ToString().Split(' ');
-                    DateTime fecha1 = Convert.ToDateTime(fecha[0]);
-                    if (fecha1 <= DateTime.Now)
-                    {
-                        MessageBox.Show("Se requiere mantenimiento del sistema, contacte a soporte tecnico para auxiliarle", "¡Atención!", MessageBoxButtons.OK, MessageBoxIcon.Hand);
-                    }
-                }
-            }
-            reader.Close();
+            txtContraseña.Clear();
+            if (txtUsuario.DataSource != null)
+                txtUsuario.SelectedIndex = -1;
+            else
+                txtUsuario.Text = string.Empty;
+            txtUsuario.Focus();
         }
 
         private void BloquearLogin()

@@ -39,7 +39,8 @@ namespace JaegerSoft
         private void frmPrecio_Load(object sender, EventArgs e)
         {
             //PRECIO PUBLICO GENERAL
-            if (Conexion.lugar == "LEO" || Conexion.lugar == "SANJUAN")
+            // Si no se debe mostrar el selector de precio mayoreo, se toma PrecioVenta por defecto.
+            if (!Conexion.MostrarPrecioMayoreo || Conexion.lugar == "LEO" || Conexion.lugar == "SANJUAN")
             {
                 tipo = "GEN";
                 this.DialogResult = System.Windows.Forms.DialogResult.OK;

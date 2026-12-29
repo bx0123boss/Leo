@@ -213,6 +213,12 @@ namespace JaegerSoft
 
         private void frmCorte_Load(object sender, EventArgs e)
         {
+            // El desglose de Subtotal e IVA solo se muestra cuando la configuración maneja IVA.
+            label19.Visible = Conexion.ConIva;
+            lblNoIva.Visible = Conexion.ConIva;
+            label21.Visible = Conexion.ConIva;
+            lblIVA.Visible = Conexion.ConIva;
+
             if (usuario == "Invitado")
             {
                 label9.Hide();
@@ -584,11 +590,10 @@ namespace JaegerSoft
                     double valorUtilidad = Convert.ToDouble(dataGridView1[1, i].Value);
                     double valorMonto = Convert.ToDouble(dataGridView1[0, i].Value);
 
-                    if (valorUtilidad > 0)
-                    {
-                        total += valorMonto;
-                        utilidad += valorUtilidad;
-                    }
+                    // Se incluyen todas las utilidades, incluso negativas o en cero,
+                    // para que la utilidad y la inversión del corte cuadren con todas las ventas.
+                    total += valorMonto;
+                    utilidad += valorUtilidad;
                 }
             }
 
@@ -1018,8 +1023,11 @@ namespace JaegerSoft
                     totales.Add("= Ventas Totales", Convert.ToDouble(GetNumericValue(lblTotal.Text)));
 
                     // Desglose fiscal
-                    totales.Add("Subtotal (Sin IVA)", Convert.ToDouble(GetNumericValue(lblNoIva.Text)));
-                    totales.Add("IVA (16%)", Convert.ToDouble(GetNumericValue(lblIVA.Text)));
+                    if (Conexion.ConIva)
+                    {
+                        totales.Add("Subtotal (Sin IVA)", Convert.ToDouble(GetNumericValue(lblNoIva.Text)));
+                        totales.Add("IVA (16%)", Convert.ToDouble(GetNumericValue(lblIVA.Text)));
+                    }
 
                     TicketPrinter ticketResumen = new TicketPrinter(encabezados, Conexion.pieDeTicket, Conexion.logoPath, productos, "", "", "", total, true, totales);
                     ticketResumen.ImprimirTicket();

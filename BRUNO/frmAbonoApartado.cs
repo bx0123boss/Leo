@@ -85,12 +85,29 @@ namespace JaegerSoft
             ticket.AddItem("", "ADEUDO", "$" + txtAdeudo.Text);
             ticket.AddItem("", "ABONO", "$" + txtAbono.Text);
             ticket.AddItem("", "S. INSOLUTO", "$" + txtRestante.Text);
-            cmd = new SqlCommand("UPDATE Apartados set Restante='" + txtRestante.Text + "', Abono='"+abonado+"' where Id=" + lblID.Text + ";", conectar);
-            cmd.ExecuteNonQuery();
-            cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora,Pago) Values('Abono a cuenta de Apartado con Folio:  " + lblFolio.Text + "','" + txtAbono.Text + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','"+cmbPago.Text+"');", conectar);
-            cmd.ExecuteNonQuery();
-            cmd = new SqlCommand("insert into AbonosApartado(Abono,idCliente,Fecha,Folio) Values('" + txtAbono.Text + "','" + idCliente + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','"+lblFolio.Text+"');", conectar);
-            cmd.ExecuteNonQuery();
+            using (var cmdUpd = new SqlCommand("UPDATE Apartados SET Restante = @restante, Abono = @abono WHERE Id = @id;", conectar))
+            {
+                cmdUpd.Parameters.AddWithValue("@restante", txtRestante.Text);
+                cmdUpd.Parameters.AddWithValue("@abono", abonado);
+                cmdUpd.Parameters.AddWithValue("@id", lblID.Text);
+                cmdUpd.ExecuteNonQuery();
+            }
+            using (var cmdCorte = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@concepto, @monto, @fechaHora, @pago);", conectar))
+            {
+                cmdCorte.Parameters.AddWithValue("@concepto", "Abono a cuenta de Apartado con Folio:  " + lblFolio.Text);
+                cmdCorte.Parameters.AddWithValue("@monto", txtAbono.Text);
+                cmdCorte.Parameters.AddWithValue("@fechaHora", DateTime.Now);
+                cmdCorte.Parameters.AddWithValue("@pago", cmbPago.Text);
+                cmdCorte.ExecuteNonQuery();
+            }
+            using (var cmdAbono = new SqlCommand("INSERT INTO AbonosApartado (Abono, idCliente, Fecha, Folio) VALUES (@abono, @idCliente, @fecha, @folio);", conectar))
+            {
+                cmdAbono.Parameters.AddWithValue("@abono", txtAbono.Text);
+                cmdAbono.Parameters.AddWithValue("@idCliente", idCliente);
+                cmdAbono.Parameters.AddWithValue("@fecha", DateTime.Now);
+                cmdAbono.Parameters.AddWithValue("@folio", lblFolio.Text);
+                cmdAbono.ExecuteNonQuery();
+            }
             ticket.PrintTicket(Conexion.impresora);
             MessageBox.Show("Se ha abonado con exito", "EXITO", MessageBoxButtons.OK, MessageBoxIcon.Information);
             frmApartados apart = new frmApartados();

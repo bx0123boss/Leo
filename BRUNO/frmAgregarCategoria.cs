@@ -30,15 +30,26 @@ namespace JaegerSoft
             conectar.Open();
             if (Editar)
             {
-                cmd = new SqlCommand("update Inventario set Categoria = '" + txtNombre.Text + "' where Categoria='" + Nombre + "';", conectar);
-                cmd.ExecuteNonQuery();
-                cmd = new SqlCommand("update Categorias set Nombre = '"+ txtNombre.Text +"' where Id=" +Id+ ";", conectar);
-                cmd.ExecuteNonQuery();
+                using (var cmdInv = new SqlCommand("UPDATE Inventario SET Categoria = @nuevo WHERE Categoria = @anterior;", conectar))
+                {
+                    cmdInv.Parameters.AddWithValue("@nuevo", txtNombre.Text);
+                    cmdInv.Parameters.AddWithValue("@anterior", Nombre);
+                    cmdInv.ExecuteNonQuery();
+                }
+                using (var cmdCat = new SqlCommand("UPDATE Categorias SET Nombre = @nombre WHERE Id = @id;", conectar))
+                {
+                    cmdCat.Parameters.AddWithValue("@nombre", txtNombre.Text);
+                    cmdCat.Parameters.AddWithValue("@id", Id);
+                    cmdCat.ExecuteNonQuery();
+                }
             }
             else
             {
-                cmd = new SqlCommand("insert into Categorias(Nombre) Values('" + txtNombre.Text + "');", conectar);
-                cmd.ExecuteNonQuery();
+                using (var cmdIns = new SqlCommand("INSERT INTO Categorias (Nombre) VALUES (@nombre);", conectar))
+                {
+                    cmdIns.Parameters.AddWithValue("@nombre", txtNombre.Text);
+                    cmdIns.ExecuteNonQuery();
+                }
             }
             if (!Editar)
                 MessageBox.Show("Se ha agregado la categoría con exito", "EXITO", MessageBoxButtons.OK, MessageBoxIcon.Information);

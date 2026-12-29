@@ -41,7 +41,6 @@ namespace JaegerSoft
             this.button3 = new System.Windows.Forms.Button();
             this.label4 = new System.Windows.Forms.Label();
             this.lblRestante = new System.Windows.Forms.Label();
-            this.button4 = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.SuspendLayout();
             // 
@@ -202,18 +201,6 @@ namespace JaegerSoft
             this.lblRestante.Text = "0";
             this.lblRestante.Visible = false;
             // 
-            // button4
-            // 
-            this.button4.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.button4.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.button4.Location = new System.Drawing.Point(1236, 782);
-            this.button4.Margin = new System.Windows.Forms.Padding(4);
-            this.button4.Name = "button4";
-            this.button4.Size = new System.Drawing.Size(203, 97);
-            this.button4.TabIndex = 32;
-            this.button4.Text = "Agenda";
-            this.button4.UseVisualStyleBackColor = true;
-            // 
             // frmApartados
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
@@ -221,7 +208,6 @@ namespace JaegerSoft
             this.AutoScroll = true;
             this.BackColor = System.Drawing.SystemColors.ActiveCaptionText;
             this.ClientSize = new System.Drawing.Size(1458, 959);
-            this.Controls.Add(this.button4);
             this.Controls.Add(this.lblRestante);
             this.Controls.Add(this.label4);
             this.Controls.Add(this.button3);
@@ -260,6 +246,5 @@ namespace JaegerSoft
         private System.Windows.Forms.Button button3;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Label lblRestante;
-        private System.Windows.Forms.Button button4;
     }
 }

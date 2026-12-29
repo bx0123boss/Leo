@@ -1,0 +1,150 @@
+@page "/login"
+@using Microsoft.AspNetCore.Authorization
+@using PuntoVentaWeb.Services
+@using PuntoVentaWeb.Models
+@inject ConfiguracionService ConfigService
+@attribute [AllowAnonymous]
+@{
+    Layout = null;
+
+    string returnUrl = Request.Query["returnUrl"].ToString();
+    if (string.IsNullOrWhiteSpace(returnUrl) || !returnUrl.StartsWith("/") || returnUrl.StartsWith("//"))
+    {
+        returnUrl = "/";
+    }
+    bool error = Request.Query["error"] == "1";
+
+    string colorPrimario = "#003366";
+    string colorSecundario = "#ff6600";
+    try
+    {
+        var configDb = await ConfigService.ObtenerColores();
+        if (!string.IsNullOrWhiteSpace(configDb.ColorPrimario))
+            colorPrimario = configDb.ColorPrimario;
+        if (!string.IsNullOrWhiteSpace(configDb.ColorSecundario))
+            colorSecundario = configDb.ColorSecundario;
+    }
+    catch
+    {
+    }
+
+    string imagenBase64 = "";
+    try
+    {
+        string rutaImagen = @"C:\Jaeger Soft\LogoJ.jpg";
+        if (System.IO.File.Exists(rutaImagen))
+        {
+            byte[] bytes = System.IO.File.ReadAllBytes(rutaImagen);
+            imagenBase64 = $"data:image/jpeg;base64,{Convert.ToBase64String(bytes)}";
+        }
+    }
+    catch
+    {
+    }
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión - Jaegersoft Web</title>
+    <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
+    <style>
+        :root {
+            --color-primario: @colorPrimario;
+            --color-secundario: @colorSecundario;
+        }
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, var(--color-primario) 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            padding: 1rem;
+        }
+        .login-card {
+            background: #1e2430;
+            border: 1px solid var(--color-secundario);
+            border-radius: 14px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+        }
+
+        .logo-container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 12px 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        .login-logo {
+            max-height: 110px;
+            width: auto;
+            border-radius: 8px;
+        }
+        .form-control {
+            background: #12151c;
+            border-color: #334155;
+            color: #f8fafc;
+        }
+        .form-control:focus {
+            background: #12151c;
+            border-color: var(--color-secundario);
+            color: #f8fafc;
+            box-shadow: 0 0 0 0.2rem rgba(255,255,255,0.12);
+        }
+        .btn-login {
+            background-color: var(--color-primario);
+            border-color: var(--color-secundario);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn-login:hover {
+            background-color: var(--color-secundario);
+            border-color: var(--color-secundario);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="text-center mb-3">
+            @if (!string.IsNullOrEmpty(imagenBase64))
+            {
+                <div class="logo-container">
+                    <img src="@imagenBase64" alt="Logo" class="login-logo" />
+                </div>
+            }
+            <h3 class="mb-1">Jaegersoft Web</h3>
+            <p class="text-secondary mb-0">Inicia sesión con tu usuario del POS</p>
+        </div>
+
+        @if (error)
+        {
+            <div class="alert alert-danger py-2" role="alert">
+                Usuario o contraseña incorrectos.
+            </div>
+        }
+
+        <form method="post" action="/auth/login">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <div class="mb-3">
+                <label for="usuario" class="form-label">Usuario</label>
+                <input type="text" id="usuario" name="usuario" class="form-control" required autofocus />
+            </div>
+            <div class="mb-4">
+                <label for="password" class="form-label">Contraseña</label>
+                <input type="password" id="password" name="password" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn-login w-100">Entrar</button>
+        </form>
+    </div>
+</body>
+</html>
