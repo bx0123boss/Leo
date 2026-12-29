@@ -125,9 +125,13 @@ namespace JaegerSoft
                 ticket.AddItem("1", dataGridView1[4, dataGridView1.CurrentRow.Index].Value.ToString(), "$" + dataGridView1[9, dataGridView1.CurrentRow.Index].Value.ToString());
                 ticket.AddTotal("ABONADO", "$" + dataGridView1[13, dataGridView1.CurrentRow.Index].Value.ToString());
                 ticket.AddTotal("RESTANTE","$"+restante);                
-                cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora) Values('COBRO DE SERVICIO FOLIO " + dataGridView1[12, dataGridView1.CurrentRow.Index].Value.ToString() + "','" + restante + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "');", conectar);
+                cmd = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@concepto, @monto, @fechaHora, '01=EFECTIVO');", conectar);
+                cmd.Parameters.AddWithValue("@concepto", "COBRO DE SERVICIO FOLIO " + dataGridView1[12, dataGridView1.CurrentRow.Index].Value.ToString());
+                cmd.Parameters.AddWithValue("@monto", restante);
+                cmd.Parameters.AddWithValue("@fechaHora", DateTime.Now);
                 cmd.ExecuteNonQuery();
-                cmd = new SqlCommand("delete from Servicios where Id=" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString() + ";", conectar);
+                cmd = new SqlCommand("DELETE FROM Servicios WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
                 cmd.ExecuteNonQuery();
                 ticket.AddFooterLine("1.-TODO SERVICIO DE REPARACION REQUIERE UN 50%.");
                 ticket.AddFooterLine("2.-NO SE ACEPTAN CANCELACIONES, NI SE HARAN DEVOLUCIONES DESPUES DE ESTAR PROCESADO EL TRABAJO SOLICITADO.");

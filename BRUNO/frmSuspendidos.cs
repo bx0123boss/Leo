@@ -49,9 +49,12 @@ namespace JaegerSoft
                 if (dialogResult == DialogResult.Yes)
                 {
                     conectar.Open();
-                    cmd = new SqlCommand("insert into Inventario(Id,Nombre,PrecioVentaMayoreo,PrecioVenta,Existencia,Limite,Categoria,Especial,IVA,Unidad,Uni) values('" + dataGridView2[0, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[1, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[2, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[3, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[4, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[5, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[6, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[7, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[8, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[9, dataGridView2.CurrentRow.Index].Value.ToString() + "','" + dataGridView2[10, dataGridView2.CurrentRow.Index].Value.ToString() + "');", conectar);
+                    cmd = new SqlCommand("INSERT INTO Inventario (Id, Nombre, PrecioVentaMayoreo, PrecioVenta, Existencia, Limite, Categoria, Especial, IVA, Unidad, Uni) VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10);", conectar);
+                    for (int c = 0; c <= 10; c++)
+                        cmd.Parameters.AddWithValue("@p" + c, dataGridView2[c, dataGridView2.CurrentRow.Index].Value.ToString());
                     cmd.ExecuteNonQuery();
-                    cmd = new SqlCommand("delete from InventarioSusp where Id='" + dataGridView2[0, dataGridView2.CurrentRow.Index].Value.ToString() + "';", conectar);
+                    cmd = new SqlCommand("DELETE FROM InventarioSusp WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@id", dataGridView2[0, dataGridView2.CurrentRow.Index].Value.ToString());
                     cmd.ExecuteNonQuery();
                     MessageBox.Show("PRODUCTO REACTIVADO CON EXITO", "ELIMINADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     ds = new DataSet();

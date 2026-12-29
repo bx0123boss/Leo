@@ -721,7 +721,9 @@ namespace JaegerSoft
             foreach (var prod in listaFiltradaInventario)
             {
                 // Si guardamos, guardamos la principal. Modificar stock de almacenes debe ser via traspasos
-                cmd = new SqlCommand("UPDATE Inventario set Existencia='" + prod.Existencia.ToString() + "' where Id='" + prod.Id + "';", conectar);
+                cmd = new SqlCommand("UPDATE Inventario SET Existencia = @existencia WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@existencia", prod.Existencia.ToString());
+                cmd.Parameters.AddWithValue("@id", prod.Id);
                 cmd.ExecuteNonQuery();
             }
             MessageBox.Show("Se han guardado los cambios correctamente!", "Inventario", MessageBoxButtons.OK, MessageBoxIcon.Information);

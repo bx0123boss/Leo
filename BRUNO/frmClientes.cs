@@ -125,7 +125,8 @@ namespace JaegerSoft
             DialogResult dialogResult = MessageBox.Show("¿Estas seguro de elimiar al cliente?", "Alto!", MessageBoxButtons.YesNo);
             if (dialogResult == DialogResult.Yes)
             {
-                cmd = new SqlCommand("UPDATE Clientes set Estatus='SUSPENDIDO' where Id=" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString() + ";", conectar);
+                cmd = new SqlCommand("UPDATE Clientes SET Estatus = 'SUSPENDIDO' WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("Se ha eliminado el cliente con exito", "ELIMINADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ds = new DataSet();

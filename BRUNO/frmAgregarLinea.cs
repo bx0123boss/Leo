@@ -32,7 +32,9 @@ namespace JaegerSoft
             if (this.Text == "Agregar")
             {
                 conectar.Open();
-                cmd = new SqlCommand("insert into Linea values('" + txtLinea.Text+ "','" + txtNumero.Text + "');", conectar);
+                cmd = new SqlCommand("INSERT INTO Linea VALUES (@linea, @numero);", conectar);
+                cmd.Parameters.AddWithValue("@linea", txtLinea.Text);
+                cmd.Parameters.AddWithValue("@numero", txtNumero.Text);
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("Se ha agregado la Linea con exito", "AGREGADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.Close();

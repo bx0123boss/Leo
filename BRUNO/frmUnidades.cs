@@ -55,9 +55,11 @@ namespace JaegerSoft
             DialogResult dialogResult = MessageBox.Show("¿Estas seguro de elimiar la unidad de medida?", "Alto!", MessageBoxButtons.YesNo);
             if (dialogResult == DialogResult.Yes)
             {
-                cmd = new SqlCommand("UPDATE Inventario set Uni='NA' where Uni='" + dataGridView1[1, dataGridView1.CurrentRow.Index].Value.ToString() + "';", conectar);
+                cmd = new SqlCommand("UPDATE Inventario SET Uni = 'NA' WHERE Uni = @uni;", conectar);
+                cmd.Parameters.AddWithValue("@uni", dataGridView1[1, dataGridView1.CurrentRow.Index].Value.ToString());
                 cmd.ExecuteNonQuery();
-                cmd = new SqlCommand("delete from Unidades where Id=" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString() + ";", conectar);
+                cmd = new SqlCommand("DELETE FROM Unidades WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("Se ha eliminado la unidad de medida con exito", "ELIMINADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ds = new DataSet();

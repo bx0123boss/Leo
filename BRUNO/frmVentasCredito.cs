@@ -253,8 +253,15 @@ namespace JaegerSoft
 
                     cmd.ExecuteNonQuery();
                 }
-                cmd = new SqlCommand("insert into Ventas2(Monto,Fecha,Folio,IdCliente,Estatus, Saldo) values('" + lblTotal.Text + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + folioVenta + "','" + idCliente + "','COBRADO'," + total + ");", conectar, trans);
-                cmd.ExecuteNonQuery();
+                using (var cmdV2 = new SqlCommand("INSERT INTO Ventas2 (Monto, Fecha, Folio, IdCliente, Estatus, Saldo) VALUES (@monto, @fecha, @folio, @idCliente, 'COBRADO', @saldo);", conectar, trans))
+                {
+                    cmdV2.Parameters.AddWithValue("@monto", lblTotal.Text);
+                    cmdV2.Parameters.AddWithValue("@fecha", DateTime.Now);
+                    cmdV2.Parameters.AddWithValue("@folio", folioVenta);
+                    cmdV2.Parameters.AddWithValue("@idCliente", idCliente);
+                    cmdV2.Parameters.AddWithValue("@saldo", total);
+                    cmdV2.ExecuteNonQuery();
+                }
                 using (var cmdCorte = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@Concepto, @Monto, @FechaHora, @Pago);", conectar, trans))
                 {
                     cmdCorte.Parameters.AddWithValue("@Concepto", "Abono de la venta a credito folio " + folioVenta);
@@ -364,12 +371,14 @@ namespace JaegerSoft
                 }
                 else
                 {
-                    cmd = new SqlCommand("select count(*) from Inventario where Id='" + textBox1.Text + "';", conectar);
+                    cmd = new SqlCommand("SELECT COUNT(*) FROM Inventario WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@id", textBox1.Text);
                     int valor = int.Parse(cmd.ExecuteScalar().ToString());
                     if (valor == 1)
                     {
                         total = Convert.ToDouble(lblTotal.Text);
-                        cmd = new SqlCommand("select * from Inventario where Id='" + textBox1.Text + "';", conectar);
+                        cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", textBox1.Text);
                         SqlDataReader reader = cmd.ExecuteReader();
                         if (reader.Read())
                         {
@@ -846,12 +855,14 @@ namespace JaegerSoft
                     {
                         if (conectar.State != ConnectionState.Open) conectar.Open();
                         // Comprobar existencia
-                        var cmdCheck = new SqlCommand("select count(*) from Inventario where Id='" + txtCodigo.Text.Trim() + "';", conectar);
+                        var cmdCheck = new SqlCommand("SELECT COUNT(*) FROM Inventario WHERE Id = @id;", conectar);
+                        cmdCheck.Parameters.AddWithValue("@id", txtCodigo.Text.Trim());
                         int count = Convert.ToInt32(cmdCheck.ExecuteScalar());
 
                         if (count == 1)
                         {
-                            var cmdName = new SqlCommand("select Nombre from Inventario where Id='" + txtCodigo.Text.Trim() + "';", conectar);
+                            var cmdName = new SqlCommand("SELECT Nombre FROM Inventario WHERE Id = @id;", conectar);
+                            cmdName.Parameters.AddWithValue("@id", txtCodigo.Text.Trim());
                             lblProd.Text = Convert.ToString(cmdName.ExecuteScalar());
                         }
                         else

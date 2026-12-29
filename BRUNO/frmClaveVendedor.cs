@@ -49,7 +49,8 @@ namespace JaegerSoft
             }
             else
             {
-                cmd = new SqlCommand("select Id,Usuario from Usuarios where Contraseña='" + txtPass.Text + "';", conectar);
+                cmd = new SqlCommand("SELECT Id, Usuario FROM Usuarios WHERE Contraseña = @pass;", conectar);
+                cmd.Parameters.AddWithValue("@pass", PasswordHasher.Hash(txtPass.Text));
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.Read())
                 {

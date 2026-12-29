@@ -132,7 +132,11 @@ namespace JaegerSoft
             {
                 relacion = comboBox1.Text;
             }
-            cmd = new SqlCommand("INSERT INTO Compras2(Movimiento,Fecha,Capturo,Relacion) VALUES ('" + movimiento + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + usuario + "','" + relacion + "');", conectar);
+            cmd = new SqlCommand("INSERT INTO Compras2 (Movimiento, Fecha, Capturo, Relacion) VALUES (@mov, @fecha, @capturo, @relacion);", conectar);
+            cmd.Parameters.AddWithValue("@mov", movimiento);
+            cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+            cmd.Parameters.AddWithValue("@capturo", usuario);
+            cmd.Parameters.AddWithValue("@relacion", relacion);
             cmd.ExecuteNonQuery();
             string idInsertado = "";
             cmd = new SqlCommand("select @@IDENTITY;", conectar);
@@ -221,7 +225,8 @@ namespace JaegerSoft
 
         public void formato(string id, double cant)
         {
-            cmd = new SqlCommand("select * from invent where idArticulo=" + id + ";", conectar);
+            cmd = new SqlCommand("SELECT * FROM invent WHERE idArticulo = @id;", conectar);
+            cmd.Parameters.AddWithValue("@id", id);
             SqlDataReader reader = cmd.ExecuteReader();
             if (reader.Read())
             {

@@ -69,22 +69,39 @@ namespace JaegerSoft
             if (Convert.ToDouble(lblPesos.Text) != pesos)
             {
                 //PESOS
-                cmd = new SqlCommand("insert into AbonosProveedores(idProveedor,Fecha,Monto,AdeudoActual) values('" + id + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + (pesos - Convert.ToDouble(lblPesos.Text)) + "','" + lblActual.Text + "');", conectar);
+                cmd = new SqlCommand("INSERT INTO AbonosProveedores (idProveedor, Fecha, Monto, AdeudoActual) VALUES (@idProveedor, @fecha, @monto, @adeudoActual);", conectar);
+                cmd.Parameters.AddWithValue("@idProveedor", id);
+                cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                cmd.Parameters.AddWithValue("@monto", pesos - Convert.ToDouble(lblPesos.Text));
+                cmd.Parameters.AddWithValue("@adeudoActual", lblActual.Text);
                 cmd.ExecuteNonQuery();
             }
             if (Convert.ToDouble(lblDolares.Text) != dolar)
             {
                 //DOLAR
-                cmd = new SqlCommand("insert into AbonosProveedores(idProveedor,Fecha,Monto,AdeudoActual) values('" + id + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + (dolar - Convert.ToDouble(lblDolares.Text)) + "','" + lblActual.Text + "');", conectar);
+                cmd = new SqlCommand("INSERT INTO AbonosProveedores (idProveedor, Fecha, Monto, AdeudoActual) VALUES (@idProveedor, @fecha, @monto, @adeudoActual);", conectar);
+                cmd.Parameters.AddWithValue("@idProveedor", id);
+                cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                cmd.Parameters.AddWithValue("@monto", dolar - Convert.ToDouble(lblDolares.Text));
+                cmd.Parameters.AddWithValue("@adeudoActual", lblActual.Text);
                 cmd.ExecuteNonQuery();
             }
             if (Convert.ToDouble(lblOro.Text) != oro)
             {
                 //ORO
-                cmd = new SqlCommand("insert into AbonosProveedores(idProveedor,Fecha,Monto,AdeudoActual) values('" + id + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + (oro - Convert.ToDouble(lblOro.Text)) + "','" + lblActual.Text + "');", conectar);
+                cmd = new SqlCommand("INSERT INTO AbonosProveedores (idProveedor, Fecha, Monto, AdeudoActual) VALUES (@idProveedor, @fecha, @monto, @adeudoActual);", conectar);
+                cmd.Parameters.AddWithValue("@idProveedor", id);
+                cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                cmd.Parameters.AddWithValue("@monto", oro - Convert.ToDouble(lblOro.Text));
+                cmd.Parameters.AddWithValue("@adeudoActual", lblActual.Text);
                 cmd.ExecuteNonQuery();
             }
-            cmd = new SqlCommand("UPDATE Proveedores set AdeudoActual='" + lblActual.Text + "', AdeudoPesos='" + lblPesos.Text + "', AdeudoDolares='" + lblDolares.Text + "', AdeudoOro='" + lblOro.Text + "' where Id=" + id + ";", conectar);
+            cmd = new SqlCommand("UPDATE Proveedores SET AdeudoActual = @actual, AdeudoPesos = @pesos, AdeudoDolares = @dolares, AdeudoOro = @oro WHERE Id = @id;", conectar);
+            cmd.Parameters.AddWithValue("@actual", lblActual.Text);
+            cmd.Parameters.AddWithValue("@pesos", lblPesos.Text);
+            cmd.Parameters.AddWithValue("@dolares", lblDolares.Text);
+            cmd.Parameters.AddWithValue("@oro", lblOro.Text);
+            cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
             MessageBox.Show("Se ha agregado el adeudo con exito", "AGREGADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
             conectar.Close();
@@ -144,9 +161,15 @@ namespace JaegerSoft
 
         private void button2_Click(object sender, EventArgs e)
         {
-            cmd = new SqlCommand("insert into AbonosProveedores(idProveedor,Fecha,Monto,AdeudoActual) values('" + lblID.Text + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','"+ txtAbono.Text+ "','" + txtRestante.Text + "');", conectar);
+            cmd = new SqlCommand("INSERT INTO AbonosProveedores (idProveedor, Fecha, Monto, AdeudoActual) VALUES (@idProveedor, @fecha, @monto, @adeudoActual);", conectar);
+            cmd.Parameters.AddWithValue("@idProveedor", lblID.Text);
+            cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+            cmd.Parameters.AddWithValue("@monto", txtAbono.Text);
+            cmd.Parameters.AddWithValue("@adeudoActual", txtRestante.Text);
             cmd.ExecuteNonQuery();
-            cmd = new SqlCommand("UPDATE Proveedores set Adeudo='" + txtRestante.Text + "' where Id=" + lblID.Text + ";", conectar);
+            cmd = new SqlCommand("UPDATE Proveedores SET Adeudo = @adeudo WHERE Id = @id;", conectar);
+            cmd.Parameters.AddWithValue("@adeudo", txtRestante.Text);
+            cmd.Parameters.AddWithValue("@id", lblID.Text);
             cmd.ExecuteNonQuery();
             MessageBox.Show("Se ha abonado con exito", "EXITO", MessageBoxButtons.OK, MessageBoxIcon.Information);
             this.Close();

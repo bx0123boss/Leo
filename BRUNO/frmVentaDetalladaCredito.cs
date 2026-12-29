@@ -55,7 +55,8 @@ namespace JaegerSoft
             if (dataGridView1.RowCount > 0)
             {
                 idCliente = dataGridView1[6, 0].Value.ToString();
-                cmd = new SqlCommand("select * from Clientes where Id=" + idCliente + ";", conectar);
+                cmd = new SqlCommand("SELECT * FROM Clientes WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", idCliente);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.Read())
                 {
@@ -140,7 +141,8 @@ namespace JaegerSoft
             {
                 for (int i = 0; i < dataGridView1.RowCount; i++)
                 {
-                    cmd = new SqlCommand("select * from Inventario where Id='" + dataGridView1[2, i].Value.ToString() + "';", conectar);
+                    cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@id", dataGridView1[2, i].Value.ToString());
                     SqlDataReader reader = cmd.ExecuteReader();
                     if (reader.Read())
                     {
@@ -152,17 +154,21 @@ namespace JaegerSoft
                             manejaInventario = Convert.ToBoolean(reader["ManejaInventario"]);
                         }
 
-                        cmd = new SqlCommand("UPDATE VentasCredito set MontoTotal='0' Where Id=" + dataGridView1[0, i].Value.ToString() + ";", conectar);
+                        cmd = new SqlCommand("UPDATE VentasCredito SET MontoTotal = '0' WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", dataGridView1[0, i].Value.ToString());
                         cmd.ExecuteNonQuery();
                         if (manejaInventario)
                         {
-                            cmd = new SqlCommand("UPDATE Inventario set Existencia='" + existenciasTotales + "' Where Id='" + dataGridView1[2, i].Value.ToString() + "' AND ManejaInventario = 1;", conectar);
+                            cmd = new SqlCommand("UPDATE Inventario SET Existencia = @existencia WHERE Id = @id AND ManejaInventario = 1;", conectar);
+                            cmd.Parameters.AddWithValue("@existencia", existenciasTotales);
+                            cmd.Parameters.AddWithValue("@id", dataGridView1[2, i].Value.ToString());
                             cmd.ExecuteNonQuery();
                         }
                     }
                 }
 
-                cmd = new SqlCommand("select * from Clientes where Id=" + idCliente + ";", conectar);
+                cmd = new SqlCommand("SELECT * FROM Clientes WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", idCliente);
                 SqlDataReader reader2 = cmd.ExecuteReader();
                 double adeu2 = 0;
                 if (reader2.Read())
@@ -171,13 +177,20 @@ namespace JaegerSoft
                 }
                 adeu2 -= adeudo; // Se asume que 'adeudo' contiene el monto exacto de esta venta que se está cancelando
 
-                cmd = new SqlCommand("update Ventas2 set Estatus='CANCELADO', Saldo='0' where Folio='" + lblFolio.Text + "';", conectar);
+                cmd = new SqlCommand("UPDATE Ventas2 SET Estatus = 'CANCELADO', Saldo = '0' WHERE Folio = @folio;", conectar);
+                cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
                 cmd.ExecuteNonQuery();
 
-                cmd = new SqlCommand("update Clientes set Adeudo='" + adeu2 + "' where Id=" + idCliente + ";", conectar);
+                cmd = new SqlCommand("UPDATE Clientes SET Adeudo = @adeudo WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@adeudo", adeu2);
+                cmd.Parameters.AddWithValue("@id", idCliente);
                 cmd.ExecuteNonQuery();
 
-                cmd = new SqlCommand("insert into Corte(Concepto,Monto) Values('Cancelacion de la venta a credito folio " + lblFolio.Text + "',-" + lblMonto.Text + ");", conectar);
+                cmd = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@concepto, @monto, @fechaHora, @pago);", conectar);
+                cmd.Parameters.AddWithValue("@concepto", "Cancelacion de la venta a credito folio " + lblFolio.Text);
+                cmd.Parameters.AddWithValue("@monto", "-" + lblMonto.Text);
+                cmd.Parameters.AddWithValue("@fechaHora", DateTime.Now);
+                cmd.Parameters.AddWithValue("@pago", "01=EFECTIVO");
                 cmd.ExecuteNonQuery();
 
                 MessageBox.Show("VENTA A CRÉDITO CANCELADA CON ÉXITO", "CANCELADA!", MessageBoxButtons.OK, MessageBoxIcon.Information);

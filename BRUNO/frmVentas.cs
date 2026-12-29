@@ -155,7 +155,8 @@ namespace JaegerSoft
                         double cantidad = double.Parse(partes[1], System.Globalization.CultureInfo.InvariantCulture);
 
                         // 3. Buscar datos completos del producto en la BD
-                        cmd = new SqlCommand("select * from Inventario where Id='" + idProducto + "';", conectar);
+                        cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", idProducto);
                         SqlDataReader reader = cmd.ExecuteReader();
 
                         if (reader.Read())
@@ -232,12 +233,14 @@ namespace JaegerSoft
                     return;
                 }
 
-                cmd = new SqlCommand("select count(*) from Inventario where Id='" + input + "';", conectar);
+                cmd = new SqlCommand("SELECT COUNT(*) FROM Inventario WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", input);
                 int valor = int.Parse(cmd.ExecuteScalar().ToString());
 
                 if (valor == 1)
                 {
-                    cmd = new SqlCommand("select * from Inventario where Id='" + input + "';", conectar);
+                    cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@id", input);
                     SqlDataReader reader = cmd.ExecuteReader();
                     if (reader.Read())
                     {
@@ -514,8 +517,9 @@ namespace JaegerSoft
                             string categoria = "";
                             bool manejaInventario = true;
 
-                            using (var cmd = new SqlCommand("select Existencia, Categoria, ManejaInventario from Inventario where Id='" + idProd + "';", con, transaccion))
+                            using (var cmd = new SqlCommand("SELECT Existencia, Categoria, ManejaInventario FROM Inventario WHERE Id = @id;", con, transaccion))
                             {
+                                cmd.Parameters.AddWithValue("@id", idProd);
                                 using (var reader = cmd.ExecuteReader())
                                 {
                                     if (reader.Read())
@@ -534,8 +538,10 @@ namespace JaegerSoft
 
                             if (manejaInventario)
                             {
-                                using (var cmd = new SqlCommand("UPDATE Inventario set Existencia='" + existencia + "', FechaUltimaVenta = GETDATE() Where Id='" + idProd + "' AND ManejaInventario = 1;", con, transaccion))
+                                using (var cmd = new SqlCommand("UPDATE Inventario SET Existencia = @existencia, FechaUltimaVenta = GETDATE() WHERE Id = @id AND ManejaInventario = 1;", con, transaccion))
                                 {
+                                    cmd.Parameters.AddWithValue("@existencia", existencia);
+                                    cmd.Parameters.AddWithValue("@id", idProd);
                                     cmd.ExecuteNonQuery();
                                 }
                                 using (var cmd = new SqlCommand(
@@ -614,8 +620,13 @@ namespace JaegerSoft
                             TicketPrinter ticketPrinter = new TicketPrinter(Conexion.datosTicket, Conexion.pieDeTicket, Conexion.logoPath, productos, lblFolio.Text, "", "", total, false, totales, tipoPagoVenta);
                             ticketPrinter.ImprimirTicket();
                         }
-                        using (var cmd = new SqlCommand("insert into Ventas(Monto,Fecha,Folio,Estatus, Descuento, Pago) values('" + total + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + lblFolio.Text + "','COBRADO','" + descuento + "','" + tipoPagoVenta + "');", con, transaccion))
+                        using (var cmd = new SqlCommand("INSERT INTO Ventas (Monto, Fecha, Folio, Estatus, Descuento, Pago) VALUES (@monto, @fecha, @folio, 'COBRADO', @descuento, @pago);", con, transaccion))
                         {
+                            cmd.Parameters.AddWithValue("@monto", total);
+                            cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                            cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
+                            cmd.Parameters.AddWithValue("@descuento", descuento);
+                            cmd.Parameters.AddWithValue("@pago", tipoPagoVenta);
                             cmd.ExecuteNonQuery();
                         }
 
@@ -643,13 +654,20 @@ namespace JaegerSoft
                             }
                         }
 
-                        using (var cmd = new SqlCommand("insert into VentasCajero(IdUsuario,Usuario,FolioVenta,Total,Fecha,Cajero) values('" + idUsuario + "','" + lblUsuario.Text + "','" + lblFolio.Text + "','" + total + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + lblCajero.Text + "');", con, transaccion))
+                        using (var cmd = new SqlCommand("INSERT INTO VentasCajero (IdUsuario, Usuario, FolioVenta, Total, Fecha, Cajero) VALUES (@idUsuario, @usuario, @folioVenta, @total, @fecha, @cajero);", con, transaccion))
                         {
+                            cmd.Parameters.AddWithValue("@idUsuario", idUsuario);
+                            cmd.Parameters.AddWithValue("@usuario", lblUsuario.Text);
+                            cmd.Parameters.AddWithValue("@folioVenta", lblFolio.Text);
+                            cmd.Parameters.AddWithValue("@total", total);
+                            cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                            cmd.Parameters.AddWithValue("@cajero", lblCajero.Text);
                             cmd.ExecuteNonQuery();
                         }
                         foli = foli + 1;
-                        using (var cmd = new SqlCommand("UPDATE Folios set Numero = " + foli + " where Folio = 'FolioContado'; ", con, transaccion))
+                        using (var cmd = new SqlCommand("UPDATE Folios SET Numero = @numero WHERE Folio = 'FolioContado';", con, transaccion))
                         {
+                            cmd.Parameters.AddWithValue("@numero", foli);
                             cmd.ExecuteNonQuery();
                         }
 
@@ -818,12 +836,14 @@ namespace JaegerSoft
                     {
                         if (conectar.State != ConnectionState.Open) conectar.Open();
                         // Comprobar existencia
-                        var cmdCheck = new SqlCommand("select count(*) from Inventario where Id='" + txtCodigo.Text.Trim() + "';", conectar);
+                        var cmdCheck = new SqlCommand("SELECT COUNT(*) FROM Inventario WHERE Id = @id;", conectar);
+                        cmdCheck.Parameters.AddWithValue("@id", txtCodigo.Text.Trim());
                         int count = Convert.ToInt32(cmdCheck.ExecuteScalar());
 
                         if (count == 1)
                         {
-                            var cmdName = new SqlCommand("select Nombre from Inventario where Id='" + txtCodigo.Text.Trim() + "';", conectar);
+                            var cmdName = new SqlCommand("SELECT Nombre FROM Inventario WHERE Id = @id;", conectar);
+                            cmdName.Parameters.AddWithValue("@id", txtCodigo.Text.Trim());
                             lblProd.Text = Convert.ToString(cmdName.ExecuteScalar());
                         }
                         else
@@ -1086,7 +1106,8 @@ namespace JaegerSoft
 
         private void AgregarProductoAVenta(string codigoProd, double cantidad, string descripcion, double precioUni, double tolProducto)
         {
-            cmd = new SqlCommand("select * from Inventario where Id='" + codigoProd + "';", conectar);
+            cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+            cmd.Parameters.AddWithValue("@id", codigoProd);
             SqlDataReader reader = cmd.ExecuteReader();
             if (reader.Read())
             {

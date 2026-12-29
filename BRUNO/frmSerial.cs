@@ -63,7 +63,8 @@ namespace JaegerSoft
                     DateTime Fecha = DateTime.Now;
                     Fecha = Fecha.AddDays(15);
                     Fecha = Fecha.AddYears(1);
-                    cmd = new SqlCommand("UPDATE Fech set Caja='1', Fecha='" + Fecha + "' where Id=2;", conectar);
+                    cmd = new SqlCommand("UPDATE Fech SET Caja = '1', Fecha = @fecha WHERE Id = 2;", conectar);
+                    cmd.Parameters.AddWithValue("@fecha", Fecha);
                     cmd.ExecuteNonQuery();
                     MessageBox.Show("Clave verificada correctamente, contacte a soporte tecnico para auxiliarle con la instalación de sus bases de datos", "Exito!", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     MessageBox.Show("La licencia expira el dia: " + Fecha, "Exito!", MessageBoxButtons.OK, MessageBoxIcon.Information);

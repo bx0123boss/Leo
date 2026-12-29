@@ -46,7 +46,9 @@ namespace JaegerSoft
         {
             for (int i = 0; i < dataGridView1.RowCount; i++)
             {
-                cmd = new SqlCommand("Update inventario set Existencia='" + dataGridView1[3, i].Value.ToString() + "' where Id='" + dataGridView1[1, i].Value.ToString() + "';", conectar);
+                cmd = new SqlCommand("UPDATE inventario SET Existencia = @existencia WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@existencia", dataGridView1[3, i].Value.ToString());
+                cmd.Parameters.AddWithValue("@id", dataGridView1[1, i].Value.ToString());
                 cmd.ExecuteNonQuery();
             }
             MessageBox.Show("El inventario se restauro con exito", "Exito!", MessageBoxButtons.OK, MessageBoxIcon.Information);

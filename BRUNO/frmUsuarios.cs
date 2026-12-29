@@ -61,7 +61,8 @@ namespace JaegerSoft
                 DialogResult dialogResult = MessageBox.Show("¿Estas seguro de elimiar al usuario?", "Alto!", MessageBoxButtons.YesNo, MessageBoxIcon.Hand);
                 if (dialogResult == DialogResult.Yes)
                 {
-                    cmd = new SqlCommand("delete from Usuarios where Id=" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString() + ";", conectar);
+                    cmd = new SqlCommand("DELETE FROM Usuarios WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@id", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
                     cmd.ExecuteNonQuery();
                     MessageBox.Show("Se ha eliminado el usuario con exito", "ELIMINADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     ds = new DataSet();

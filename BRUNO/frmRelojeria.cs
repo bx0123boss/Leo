@@ -48,7 +48,8 @@ namespace JaegerSoft
             DialogResult dialogResult = MessageBox.Show("¿Estas seguro de eliminar el producto?", "Alto!", MessageBoxButtons.YesNo);
             if (dialogResult == DialogResult.Yes)
             {
-                cmd = new SqlCommand("delete from Inventario where Id='" + dataGridView2[0, dataGridView2.CurrentRow.Index].Value.ToString() + "';", conectar);
+                cmd = new SqlCommand("DELETE FROM Inventario WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", dataGridView2[0, dataGridView2.CurrentRow.Index].Value.ToString());
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("PRODUCTO ELIMINADO CON EXITO", "ELIMINADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ds = new DataSet();

@@ -116,7 +116,8 @@ namespace JaegerSoft
 
             if (dataGridView1.Rows.Count > 0)
             {
-                cmd = new SqlCommand("select * from Clientes where Id=" + dataGridView1[6, 0].Value.ToString() + ";", conectar);
+                cmd = new SqlCommand("SELECT * FROM Clientes WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", dataGridView1[6, 0].Value.ToString());
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.Read())
                 {
@@ -209,7 +210,8 @@ namespace JaegerSoft
                 // 1. VERIFICAR SI ESTA VENTA FUE UNA LIQUIDACIÓN DE CONSIGNA
                 // =========================================================================
                 bool esVentaConsignaLocal = false;
-                cmd = new SqlCommand("SELECT COUNT(*) FROM ConsignaMovimientos WHERE ReferenciaVentaId = '" + folioCancelar + "'", conectar);
+                cmd = new SqlCommand("SELECT COUNT(*) FROM ConsignaMovimientos WHERE ReferenciaVentaId = @folio;", conectar);
+                cmd.Parameters.AddWithValue("@folio", folioCancelar);
                 if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
                 {
                     esVentaConsignaLocal = true;
@@ -221,7 +223,8 @@ namespace JaegerSoft
 
                     // A) Leemos todos los movimientos que generó este folio
                     DataTable dtMovs = new DataTable();
-                    cmd = new SqlCommand("SELECT ClienteId, ProductoId, Cantidad, PrecioVigente FROM ConsignaMovimientos WHERE ReferenciaVentaId = '" + folioCancelar + "'", conectar);
+                    cmd = new SqlCommand("SELECT ClienteId, ProductoId, Cantidad, PrecioVigente FROM ConsignaMovimientos WHERE ReferenciaVentaId = @folio;", conectar);
+                    cmd.Parameters.AddWithValue("@folio", folioCancelar);
                     SqlDataAdapter daMovs = new SqlDataAdapter(cmd);
                     daMovs.Fill(dtMovs);
 
@@ -254,7 +257,8 @@ namespace JaegerSoft
                     // D) Borramos los totales en VentasContado
                     for (int i = 0; i < dataGridView1.RowCount; i++)
                     {
-                        cmd = new SqlCommand("UPDATE VentasContado set MontoTotal='0', Utilidad='0' Where Id=" + dataGridView1[0, i].Value.ToString() + ";", conectar);
+                        cmd = new SqlCommand("UPDATE VentasContado SET MontoTotal = '0', Utilidad = '0' WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", dataGridView1[0, i].Value.ToString());
                         cmd.ExecuteNonQuery();
                     }
                 }
@@ -263,7 +267,8 @@ namespace JaegerSoft
                     // ---> LÓGICA ORIGINAL PARA VENTA NORMAL (Rebota a inventario tienda) <---
                     for (int i = 0; i < dataGridView1.RowCount; i++)
                     {
-                        cmd = new SqlCommand("select * from Inventario where Id='" + dataGridView1[2, i].Value.ToString() + "';", conectar);
+                        cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", dataGridView1[2, i].Value.ToString());
                         SqlDataReader reader = cmd.ExecuteReader();
                         if (reader.Read())
                         {
@@ -277,16 +282,24 @@ namespace JaegerSoft
 
                             if (manejaInventario)
                             {
-                                cmd = new SqlCommand("UPDATE Inventario set Existencia='" + existenciasTotales + "' Where Id='" + dataGridView1[2, i].Value.ToString() + "' AND ManejaInventario = 1;", conectar);
+                                cmd = new SqlCommand("UPDATE Inventario SET Existencia = @existencia WHERE Id = @id AND ManejaInventario = 1;", conectar);
+                                cmd.Parameters.AddWithValue("@existencia", existenciasTotales);
+                                cmd.Parameters.AddWithValue("@id", dataGridView1[2, i].Value.ToString());
                                 cmd.ExecuteNonQuery();
                             }
 
-                            cmd = new SqlCommand("UPDATE VentasContado set MontoTotal='0', Utilidad='0' Where Id=" + dataGridView1[0, i].Value.ToString() + ";", conectar);
+                            cmd = new SqlCommand("UPDATE VentasContado SET MontoTotal = '0', Utilidad = '0' WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", dataGridView1[0, i].Value.ToString());
                             cmd.ExecuteNonQuery();
 
                             if (manejaInventario)
                             {
-                                cmd = new SqlCommand("insert into Kardex (IdProducto,Tipo,Descripcion,ExistenciaAntes,ExistenciaDespues,Fecha) values('" + dataGridView1[2, i].Value.ToString() + "','ENTRADA','CANCELACION DE VENTA FOLIO: " + lblFolio.Text + "'," + Convert.ToString(reader[4].ToString()) + ",'" + existenciasTotales + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "');", conectar);
+                                cmd = new SqlCommand("INSERT INTO Kardex (IdProducto, Tipo, Descripcion, ExistenciaAntes, ExistenciaDespues, Fecha) VALUES (@id, 'ENTRADA', @desc, @antes, @despues, @fecha);", conectar);
+                                cmd.Parameters.AddWithValue("@id", dataGridView1[2, i].Value.ToString());
+                                cmd.Parameters.AddWithValue("@desc", "CANCELACION DE VENTA FOLIO: " + lblFolio.Text);
+                                cmd.Parameters.AddWithValue("@antes", Convert.ToString(reader[4].ToString()));
+                                cmd.Parameters.AddWithValue("@despues", existenciasTotales);
+                                cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
                                 cmd.ExecuteNonQuery();
                             }
                         }
@@ -297,11 +310,13 @@ namespace JaegerSoft
                 // =========================================================================
                 // 2. ACTUALIZAR ESTADO A 'CANCELADO' Y REVERTIR CORTES (COMÚN PARA AMBOS)
                 // =========================================================================
-                cmd = new SqlCommand("update Ventas set Estatus='CANCELADO' where Folio='" + folioCancelar + "';", conectar);
+                cmd = new SqlCommand("UPDATE Ventas SET Estatus = 'CANCELADO' WHERE Folio = @folio;", conectar);
+                cmd.Parameters.AddWithValue("@folio", folioCancelar);
                 cmd.ExecuteNonQuery();
 
                 // Buscamos si existen los pagos originales de este ticket en el Corte de hoy
-                cmd = new SqlCommand("SELECT Monto, Pago FROM Corte WHERE Concepto = 'Venta a contado folio " + folioCancelar + "';", conectar);
+                cmd = new SqlCommand("SELECT Monto, Pago FROM Corte WHERE Concepto = @concepto;", conectar);
+                cmd.Parameters.AddWithValue("@concepto", "Venta a contado folio " + folioCancelar);
                 SqlDataReader readerCorte = cmd.ExecuteReader();
 
                 bool encontroPagosEnCorte = false;
@@ -320,7 +335,11 @@ namespace JaegerSoft
                 {
                     foreach (var pago in pagosARevertir)
                     {
-                        cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora,Pago) Values('Cancelacion de la venta a contado folio " + folioCancelar + "'," + (pago.Item1 * -1) + ",'" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + pago.Item2 + "');", conectar);
+                        cmd = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@concepto, @monto, @fechaHora, @pago);", conectar);
+                        cmd.Parameters.AddWithValue("@concepto", "Cancelacion de la venta a contado folio " + folioCancelar);
+                        cmd.Parameters.AddWithValue("@monto", pago.Item1 * -1);
+                        cmd.Parameters.AddWithValue("@fechaHora", DateTime.Now);
+                        cmd.Parameters.AddWithValue("@pago", pago.Item2);
                         cmd.ExecuteNonQuery();
                     }
                 }
@@ -332,7 +351,11 @@ namespace JaegerSoft
                         metodoReembolso = "01=EFECTIVO";
                     }
 
-                    cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora,Pago) Values('Cancelacion de la venta a contado folio " + folioCancelar + "',-" + monto + ",'" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "' ,'" + metodoReembolso + "');", conectar);
+                    cmd = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@concepto, @monto, @fechaHora, @pago);", conectar);
+                    cmd.Parameters.AddWithValue("@concepto", "Cancelacion de la venta a contado folio " + folioCancelar);
+                    cmd.Parameters.AddWithValue("@monto", -monto);
+                    cmd.Parameters.AddWithValue("@fechaHora", DateTime.Now);
+                    cmd.Parameters.AddWithValue("@pago", metodoReembolso);
                     cmd.ExecuteNonQuery();
                 }
 

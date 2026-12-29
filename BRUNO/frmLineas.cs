@@ -39,7 +39,8 @@ namespace JaegerSoft
             DialogResult dialogResult = MessageBox.Show("¿Estas seguro de elimiar la Linea?", "Alto!", MessageBoxButtons.YesNo);
             if (dialogResult == DialogResult.Yes)
             {
-                cmd = new SqlCommand("delete from Linea where Linea='" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString() + "';", conectar);
+                cmd = new SqlCommand("DELETE FROM Linea WHERE Linea = @linea;", conectar);
+                cmd.Parameters.AddWithValue("@linea", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("Se ha eliminado la Linea con exito", "Lineas", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ds = new DataSet();

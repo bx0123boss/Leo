@@ -176,7 +176,8 @@ namespace JaegerSoft
                     DialogResult dialogResult = MessageBox.Show("¿Estas seguro de eliminar el proveedor seleccionado?", "Alto!", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                     if (dialogResult == DialogResult.Yes)
                     {
-                        cmd = new SqlCommand("delete from proveedores where Id=" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString() + ";", conectar);
+                        cmd = new SqlCommand("DELETE FROM proveedores WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
                         cmd.ExecuteNonQuery();
 
                         MessageBox.Show("PROVEEDOR ELIMINADO CON EXITO", "ELIMINADO", MessageBoxButtons.OK, MessageBoxIcon.Information);

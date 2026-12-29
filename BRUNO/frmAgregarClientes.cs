@@ -66,9 +66,18 @@ namespace JaegerSoft
                     
                     if (txtAdeudo.Text != "" || Convert.ToDouble(txtAdeudo.Text) > 0)
                     {
-                        cmd = new SqlCommand("insert into VentasCredito(FolioVenta,IdProducto,Cantidad,Producto,MontoTotal,IdCliente,Fecha, Categoria) values('INI" + idCliente + "','0','1','ADEUDO INICIAL','" + txtAdeudo.Text + "','" + idCliente + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "', 'ADEUDO INICIAL');", conectar);
+                        cmd = new SqlCommand("INSERT INTO VentasCredito (FolioVenta, IdProducto, Cantidad, Producto, MontoTotal, IdCliente, Fecha, Categoria) VALUES (@folio, '0', '1', 'ADEUDO INICIAL', @monto, @idCliente, @fecha, 'ADEUDO INICIAL');", conectar);
+                        cmd.Parameters.AddWithValue("@folio", "INI" + idCliente);
+                        cmd.Parameters.AddWithValue("@monto", txtAdeudo.Text);
+                        cmd.Parameters.AddWithValue("@idCliente", idCliente);
+                        cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
                         cmd.ExecuteNonQuery();
-                        cmd = new SqlCommand("insert into Ventas2(Monto,Fecha,Folio,IdCliente,Saldo) values('" + txtAdeudo.Text + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','INI" + idCliente + "','" + idCliente + "','" + txtAdeudo.Text + "');", conectar);
+                        cmd = new SqlCommand("INSERT INTO Ventas2 (Monto, Fecha, Folio, IdCliente, Saldo) VALUES (@monto, @fecha, @folio, @idCliente, @saldo);", conectar);
+                        cmd.Parameters.AddWithValue("@monto", txtAdeudo.Text);
+                        cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                        cmd.Parameters.AddWithValue("@folio", "INI" + idCliente);
+                        cmd.Parameters.AddWithValue("@idCliente", idCliente);
+                        cmd.Parameters.AddWithValue("@saldo", txtAdeudo.Text);
                         cmd.ExecuteNonQuery();
                     }
                     MessageBox.Show("Se ha agregado el cliente con exito", "AGREGADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -92,7 +101,17 @@ namespace JaegerSoft
             }
             else
             {
-                cmd = new SqlCommand("UPDATE Clientes set Nombre='" + txtNombre.Text + "', Telefono='" + txtTelefono.Text + "', Direccion='" + txtDireccion.Text + "', Referencia='" + txtReferencia.Text + "', RFC='" + txtRFC.Text + "', Correo='" + txtCorreo.Text + "', Limite='" + textBox1.Text + "', CP='"+txtCP.Text+ "', Regimen='" + txtRegimen.Text + "' where Id=" + lblID.Text + ";", conectar);
+                cmd = new SqlCommand("UPDATE Clientes SET Nombre = @nombre, Telefono = @tel, Direccion = @dir, Referencia = @ref, RFC = @rfc, Correo = @correo, Limite = @limite, CP = @cp, Regimen = @regimen WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@nombre", txtNombre.Text);
+                cmd.Parameters.AddWithValue("@tel", txtTelefono.Text);
+                cmd.Parameters.AddWithValue("@dir", txtDireccion.Text);
+                cmd.Parameters.AddWithValue("@ref", txtReferencia.Text);
+                cmd.Parameters.AddWithValue("@rfc", txtRFC.Text);
+                cmd.Parameters.AddWithValue("@correo", txtCorreo.Text);
+                cmd.Parameters.AddWithValue("@limite", textBox1.Text);
+                cmd.Parameters.AddWithValue("@cp", txtCP.Text);
+                cmd.Parameters.AddWithValue("@regimen", txtRegimen.Text);
+                cmd.Parameters.AddWithValue("@id", lblID.Text);
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("Se ha actualizado el cliente con exito", "AGREGADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.Close();

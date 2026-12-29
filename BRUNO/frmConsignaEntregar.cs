@@ -212,13 +212,15 @@ namespace JaegerSoft
                     con.Open();
 
                     // 1. Buscamos si hay una coincidencia exacta con el ID / Código
-                    SqlCommand cmdCount = new SqlCommand("SELECT COUNT(*) FROM Inventario WHERE Id='" + input + "';", con);
+                    SqlCommand cmdCount = new SqlCommand("SELECT COUNT(*) FROM Inventario WHERE Id = @id;", con);
+                    cmdCount.Parameters.AddWithValue("@id", input);
                     int valor = int.Parse(cmdCount.ExecuteScalar().ToString());
 
                     if (valor == 1)
                     {
                         // 2. Si existe exactamente ese código, traemos los datos
-                        SqlCommand cmdProd = new SqlCommand("SELECT * FROM Inventario WHERE Id='" + input + "';", con);
+                        SqlCommand cmdProd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", con);
+                        cmdProd.Parameters.AddWithValue("@id", input);
                         using (SqlDataReader reader = cmdProd.ExecuteReader())
                         {
                             if (reader.Read())

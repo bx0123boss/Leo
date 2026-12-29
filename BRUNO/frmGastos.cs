@@ -47,9 +47,11 @@ namespace JaegerSoft
             DialogResult dialogResult = MessageBox.Show("¿Estas seguro de cancelar la venta?", "Alto!", MessageBoxButtons.YesNo);
             if (dialogResult == DialogResult.Yes)
             {                
-                 cmd = new SqlCommand("delete from GastosGeneral where Id=" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString()+ ";", conectar);
-                 cmd.ExecuteNonQuery();  
-                 cmd = new SqlCommand("delete from GastosDetallados where idGasto='" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString()+ "';", conectar);
+                 cmd = new SqlCommand("DELETE FROM GastosGeneral WHERE Id = @id;", conectar);
+                 cmd.Parameters.AddWithValue("@id", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
+                 cmd.ExecuteNonQuery();
+                 cmd = new SqlCommand("DELETE FROM GastosDetallados WHERE idGasto = @id;", conectar);
+                 cmd.Parameters.AddWithValue("@id", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
                  cmd.ExecuteNonQuery();  
                 MessageBox.Show("Listo");
                 ds = new DataSet();

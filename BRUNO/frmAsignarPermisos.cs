@@ -150,8 +150,9 @@ namespace JaegerSoft
                     try
                     {
                         // 1. Borramos todos los permisos viejos de este usuario
-                        using (SqlCommand cmdDel = new SqlCommand("DELETE FROM PermisosUsuario WHERE IdUsuario = '" + IdUsuarioSeleccionado + "'", con, trx))
+                        using (SqlCommand cmdDel = new SqlCommand("DELETE FROM PermisosUsuario WHERE IdUsuario = @idUsuario", con, trx))
                         {
+                            cmdDel.Parameters.AddWithValue("@idUsuario", IdUsuarioSeleccionado);
                             cmdDel.ExecuteNonQuery();
                         }
 

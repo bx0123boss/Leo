@@ -77,9 +77,11 @@ namespace JaegerSoft
 
             try
             {
-                cmd = new SqlCommand("update Inventario set Categoria = 'SIN CATEGORIA' where Categoria='" + dataGridView1[1, dataGridView1.CurrentRow.Index].Value.ToString() + "';", conectar);
+                cmd = new SqlCommand("UPDATE Inventario SET Categoria = 'SIN CATEGORIA' WHERE Categoria = @cat;", conectar);
+                cmd.Parameters.AddWithValue("@cat", dataGridView1[1, dataGridView1.CurrentRow.Index].Value.ToString());
                 cmd.ExecuteNonQuery();
-                cmd = new SqlCommand("delete from Categorias where Id=" + dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString() + ";", conectar);
+                cmd = new SqlCommand("DELETE FROM Categorias WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", dataGridView1[0, dataGridView1.CurrentRow.Index].Value.ToString());
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("Se ha eliminado la categoria con exito", "ELIMINADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ds = new DataSet();

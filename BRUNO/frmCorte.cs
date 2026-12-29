@@ -868,39 +868,56 @@ namespace JaegerSoft
                     else otrosB += montoVenta;
 
                     double utVenta = 0;
-                    using (SqlCommand cmdUt = new SqlCommand("SELECT SUM(Utilidad) FROM VentasContado WHERE FolioVenta='" + folioVenta + "'", conectar))
+                    using (SqlCommand cmdUt = new SqlCommand("SELECT SUM(Utilidad) FROM VentasContado WHERE FolioVenta = @folioVenta", conectar))
                     {
+                        cmdUt.Parameters.AddWithValue("@folioVenta", folioVenta);
                         object res = cmdUt.ExecuteScalar();
                         if (res != DBNull.Value && res != null) utVenta = Convert.ToDouble(res);
                     }
                     utilidadB += utVenta;
                     if (string.IsNullOrEmpty(primerFolio)) primerFolio = foli.ToString("D6");
                     ultimoFolio = foli.ToString("D6");
-                    using (SqlCommand cmdCB = new SqlCommand("INSERT INTO CortesB (Concepto, Monto, idCorte, Tipo) VALUES ('Venta a Contado Folio " + foli.ToString("D6") + "', '" + montoVenta + "', '" + folio + "', '" + tipoPago + "')", conectar))
+                    using (SqlCommand cmdCB = new SqlCommand("INSERT INTO CortesB (Concepto, Monto, idCorte, Tipo) VALUES (@concepto, @monto, @idCorte, @tipo)", conectar))
                     {
+                        cmdCB.Parameters.AddWithValue("@concepto", "Venta a Contado Folio " + foli.ToString("D6"));
+                        cmdCB.Parameters.AddWithValue("@monto", montoVenta);
+                        cmdCB.Parameters.AddWithValue("@idCorte", folio);
+                        cmdCB.Parameters.AddWithValue("@tipo", tipoPago);
                         cmdCB.ExecuteNonQuery();
                     }
-                    string queryFacturacion = "INSERT INTO VentasB (Monto, Fecha, FolioA, Estatus, Descuento, Pago, FolioB) VALUES (" +
-                        "'" + row.Cells["Monto"].Value.ToString() + "', '" + row.Cells["Fecha"].Value.ToString() + "', '" + row.Cells["Folio"].Value.ToString() + "', " +
-                        "'" + row.Cells["Estatus"].Value.ToString() + "', " +
-                        "'" + row.Cells["Descuento"].Value.ToString() + "', '" + row.Cells["Pago"].Value.ToString() + "', '" + foli + "');";
-                    using (SqlCommand cmdFactura = new SqlCommand(queryFacturacion, conectar))
+                    using (SqlCommand cmdFactura = new SqlCommand("INSERT INTO VentasB (Monto, Fecha, FolioA, Estatus, Descuento, Pago, FolioB) VALUES (@monto, @fecha, @folioA, @estatus, @descuento, @pago, @folioB);", conectar))
                     {
+                        cmdFactura.Parameters.AddWithValue("@monto", row.Cells["Monto"].Value?.ToString() ?? "0");
+                        cmdFactura.Parameters.AddWithValue("@fecha", row.Cells["Fecha"].Value?.ToString() ?? "");
+                        cmdFactura.Parameters.AddWithValue("@folioA", row.Cells["Folio"].Value?.ToString() ?? "");
+                        cmdFactura.Parameters.AddWithValue("@estatus", row.Cells["Estatus"].Value?.ToString() ?? "");
+                        cmdFactura.Parameters.AddWithValue("@descuento", row.Cells["Descuento"].Value?.ToString() ?? "0");
+                        cmdFactura.Parameters.AddWithValue("@pago", row.Cells["Pago"].Value?.ToString() ?? "");
+                        cmdFactura.Parameters.AddWithValue("@folioB", foli);
                         cmdFactura.ExecuteNonQuery();
                     }
                     foli++;
                 }
             }
-            cmd = new SqlCommand("UPDATE Folios set Numero=" + foli + " where Folio='FolioVenta';", conectar);
-            cmd.ExecuteNonQuery();
+            using (var cmdFol = new SqlCommand("UPDATE Folios SET Numero = @numero WHERE Folio = 'FolioVenta';", conectar))
+            {
+                cmdFol.Parameters.AddWithValue("@numero", foli);
+                cmdFol.ExecuteNonQuery();
+            }
             if (totalB > 0)
             {
                 double inversionB = totalB - utilidadB;
-                string fechaCorteB = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 string rangoFolios = primerFolio + "-" + ultimoFolio;
-                string queryHistoB = "INSERT INTO histocortesB (Id, Monto, Fecha, Mas, Menos, Tarjeta, utilidad, inversion, CubreFolio) VALUES ('" + folio + "', '" + totalB + "', '" + fechaCorteB + "', '" + masB + "', '0', '" + tarjetaB + "', '" + utilidadB + "', '" + inversionB + "','" + rangoFolios + "');";
-                using (SqlCommand cmdHistoB = new SqlCommand(queryHistoB, conectar))
+                using (SqlCommand cmdHistoB = new SqlCommand("INSERT INTO histocortesB (Id, Monto, Fecha, Mas, Menos, Tarjeta, utilidad, inversion, CubreFolio) VALUES (@id, @monto, @fecha, @mas, '0', @tarjeta, @utilidad, @inversion, @cubreFolio);", conectar))
                 {
+                    cmdHistoB.Parameters.AddWithValue("@id", folio);
+                    cmdHistoB.Parameters.AddWithValue("@monto", totalB);
+                    cmdHistoB.Parameters.AddWithValue("@fecha", DateTime.Now);
+                    cmdHistoB.Parameters.AddWithValue("@mas", masB);
+                    cmdHistoB.Parameters.AddWithValue("@tarjeta", tarjetaB);
+                    cmdHistoB.Parameters.AddWithValue("@utilidad", utilidadB);
+                    cmdHistoB.Parameters.AddWithValue("@inversion", inversionB);
+                    cmdHistoB.Parameters.AddWithValue("@cubreFolio", rangoFolios);
                     cmdHistoB.ExecuteNonQuery();
                 }
             }
@@ -924,65 +941,51 @@ namespace JaegerSoft
                                                 "Corte de caja:", DateTime.Now.ToShortDateString() + " " + DateTime.Now.ToShortTimeString(),
                                                  "TOTAL DE ARTICULOS: "+totalArticulos.ToString()};
 
-            // Guardado en historial Cortes
-            for (int i = 0; i < dgvCorte.RowCount; i++)
+            // Guardado en historial Cortes (parametrizado)
+            DataGridView[] gridsCorte = { dgvCorte, dgvCancelEfectivo, dgvCancelOtros, dgvEntradas, dgvSalidas, dataGridView3, dataGridView4, dgvOtrosPagos };
+            foreach (var dgv in gridsCorte)
             {
-                if (dgvCorte.Rows[i].IsNewRow) continue;
-                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvCorte[1, i].Value.ToString() + "','" + dgvCorte[2, i].Value.ToString() + "','" + folio + "','" + dgvCorte[4, i].Value.ToString() + "');", conectar);
-                cmd.ExecuteNonQuery();
-            }
-            for (int i = 0; i < dgvCancelEfectivo.RowCount; i++)
-            {
-                if (dgvCancelEfectivo.Rows[i].IsNewRow) continue;
-                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvCancelEfectivo[1, i].Value.ToString() + "','" + dgvCancelEfectivo[2, i].Value.ToString() + "','" + folio + "','" + dgvCancelEfectivo[4, i].Value.ToString() + "');", conectar);
-                cmd.ExecuteNonQuery();
-            }
-            for (int i = 0; i < dgvCancelOtros.RowCount; i++)
-            {
-                if (dgvCancelOtros.Rows[i].IsNewRow) continue;
-                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvCancelOtros[1, i].Value.ToString() + "','" + dgvCancelOtros[2, i].Value.ToString() + "','" + folio + "','" + dgvCancelOtros[4, i].Value.ToString() + "');", conectar);
-                cmd.ExecuteNonQuery();
-            }
-            for (int i = 0; i < dgvEntradas.RowCount; i++)
-            {
-                if (dgvEntradas.Rows[i].IsNewRow) continue;
-                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvEntradas[1, i].Value.ToString() + "','" + dgvEntradas[2, i].Value.ToString() + "','" + folio + "','" + dgvEntradas[4, i].Value.ToString() + "');", conectar);
-                cmd.ExecuteNonQuery();
-            }
-            for (int i = 0; i < dgvSalidas.RowCount; i++)
-            {
-                if (dgvSalidas.Rows[i].IsNewRow) continue;
-                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvSalidas[1, i].Value.ToString() + "','" + dgvSalidas[2, i].Value.ToString() + "','" + folio + "','" + dgvSalidas[4, i].Value.ToString() + "');", conectar);
-                cmd.ExecuteNonQuery();
-            }
-            for (int i = 0; i < dataGridView3.RowCount; i++)
-            {
-                if (dataGridView3.Rows[i].IsNewRow) continue;
-                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dataGridView3[1, i].Value.ToString() + "','" + dataGridView3[2, i].Value.ToString() + "','" + folio + "','" + dataGridView3[4, i].Value.ToString() + "');", conectar);
-                cmd.ExecuteNonQuery();
-            }
-            for (int i = 0; i < dataGridView4.RowCount; i++)
-            {
-                if (dataGridView4.Rows[i].IsNewRow) continue;
-                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dataGridView4[1, i].Value.ToString() + "','" + dataGridView4[2, i].Value.ToString() + "','" + folio + "','" + dataGridView4[4, i].Value.ToString() + "');", conectar);
-                cmd.ExecuteNonQuery();
-            }
-            for (int i = 0; i < dgvOtrosPagos.RowCount; i++)
-            {
-                if (dgvOtrosPagos.Rows[i].IsNewRow) continue;
-                cmd = new SqlCommand("insert into Cortes(Concepto,Monto,idCorte,Tipo) Values('" + dgvOtrosPagos[1, i].Value.ToString() + "','" + dgvOtrosPagos[2, i].Value.ToString() + "','" + folio + "','" + dgvOtrosPagos[4, i].Value.ToString() + "');", conectar);
-                cmd.ExecuteNonQuery();
+                using (var cmdIns = new SqlCommand("INSERT INTO Cortes (Concepto, Monto, idCorte, Tipo) VALUES (@concepto, @monto, @idCorte, @tipo);", conectar))
+                {
+                    var pConcepto = cmdIns.Parameters.Add("@concepto", SqlDbType.NVarChar);
+                    var pMonto = cmdIns.Parameters.Add("@monto", SqlDbType.NVarChar);
+                    var pIdCorte = cmdIns.Parameters.Add("@idCorte", SqlDbType.NVarChar);
+                    var pTipo = cmdIns.Parameters.Add("@tipo", SqlDbType.NVarChar);
+                    pIdCorte.Value = folio.ToString();
+
+                    for (int i = 0; i < dgv.RowCount; i++)
+                    {
+                        if (dgv.Rows[i].IsNewRow) continue;
+                        pConcepto.Value = dgv[1, i].Value?.ToString() ?? "";
+                        pMonto.Value = dgv[2, i].Value?.ToString() ?? "0";
+                        pTipo.Value = dgv[4, i].Value?.ToString() ?? "";
+                        cmdIns.ExecuteNonQuery();
+                    }
+                }
             }
 
             // Historial: Monto se guarda NUMÉRICO (antes se guardaba "$9,452.00" y rompía los SUM),
             // y Menos solo contempla salidas + cancelaciones en efectivo (lo que realmente salió del cajón).
             double totalSalidasHistorico = -(salidas + cancelacionesEfectivo);
             string montoHistorico = Convert.ToDouble(GetNumericValue(lblTotal.Text)).ToString("0.00", CultureInfo.InvariantCulture);
-            cmd = new SqlCommand("INSERT INTO histocortes(Id,Monto,Fecha,Mas,Menos,Tarjeta,utilidad,inversion) VALUES ('" + folio + "','" + montoHistorico + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + (apertura + mas + entradas) + "','" + totalSalidasHistorico + "','" + tarjeta + "','" + utilidad + "','" + inversion + "');", conectar);
-            cmd.ExecuteNonQuery();
+            using (var cmdHisto = new SqlCommand("INSERT INTO histocortes (Id, Monto, Fecha, Mas, Menos, Tarjeta, utilidad, inversion) VALUES (@id, @monto, @fecha, @mas, @menos, @tarjeta, @utilidad, @inversion);", conectar))
+            {
+                cmdHisto.Parameters.AddWithValue("@id", folio);
+                cmdHisto.Parameters.AddWithValue("@monto", montoHistorico);
+                cmdHisto.Parameters.AddWithValue("@fecha", DateTime.Now);
+                cmdHisto.Parameters.AddWithValue("@mas", apertura + mas + entradas);
+                cmdHisto.Parameters.AddWithValue("@menos", totalSalidasHistorico);
+                cmdHisto.Parameters.AddWithValue("@tarjeta", tarjeta);
+                cmdHisto.Parameters.AddWithValue("@utilidad", utilidad);
+                cmdHisto.Parameters.AddWithValue("@inversion", inversion);
+                cmdHisto.ExecuteNonQuery();
+            }
             folio++;
-            cmd = new SqlCommand("UPDATE Folios set Numero=" + folio + " where Folio='Corte';", conectar);
-            cmd.ExecuteNonQuery();
+            using (var cmdFolCorte = new SqlCommand("UPDATE Folios SET Numero = @numero WHERE Folio = 'Corte';", conectar))
+            {
+                cmdFolCorte.Parameters.AddWithValue("@numero", folio);
+                cmdFolCorte.ExecuteNonQuery();
+            }
             cmd = new SqlCommand("UPDATE Folios set Numero=0 where Folio='Inicio';", conectar);
             cmd.ExecuteNonQuery();
             cmd = new SqlCommand("truncate table Corte;", conectar);

@@ -24,7 +24,10 @@ namespace JaegerSoft
 
         private void button1_Click(object sender, EventArgs e)
         {
-            cmd = new SqlCommand("UPDATE Servicios set Comentarios='"+txtComentario.Text+"', CostoReal='"+txtFinal.Text+"' where Folio='"+lblFolio.Text+"';", conectar);
+            cmd = new SqlCommand("UPDATE Servicios SET Comentarios = @comentarios, CostoReal = @costoReal WHERE Folio = @folio;", conectar);
+            cmd.Parameters.AddWithValue("@comentarios", txtComentario.Text);
+            cmd.Parameters.AddWithValue("@costoReal", txtFinal.Text);
+            cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
             //MessageBox.Show("UPDATE Servicios set Comentarios='" + txtComentario.Text + "', CostoReal='" + txtFinal.Text + "' where Folio='" + lblFolio.Text + "';");
             cmd.ExecuteNonQuery();
             MessageBox.Show("Se han agregado los comentarios y el precio final con exito", "AGREGADO", MessageBoxButtons.OK, MessageBoxIcon.Information);

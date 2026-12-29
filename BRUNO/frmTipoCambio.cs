@@ -82,7 +82,10 @@ namespace JaegerSoft
                                 double Utilidad = Math.Truncate(Diez) - Math.Truncate(PrecioCompra);
                                 conectar.Close();
                             conectar.Open();
-                                cmd = new SqlCommand("UPDATE Inventario Set PrecioVenta='" + Math.Truncate(Diez) + "',Utilidad='" + Utilidad + "' where Id='" + dataGridView1[0, i].Value.ToString() + "';", conectar);
+                                cmd = new SqlCommand("UPDATE Inventario SET PrecioVenta = @pv, Utilidad = @ut WHERE Id = @id;", conectar);
+                                cmd.Parameters.AddWithValue("@pv", Math.Truncate(Diez));
+                                cmd.Parameters.AddWithValue("@ut", Utilidad);
+                                cmd.Parameters.AddWithValue("@id", dataGridView1[0, i].Value.ToString());
                                 cmd.ExecuteNonQuery();
                         }
                         catch (Exception ex)
@@ -108,7 +111,11 @@ namespace JaegerSoft
                             Diez = por2 * 1.1;
                             double Utilidad = Math.Truncate(Diez) - Math.Truncate(PrecioCompra);
                             conectar.Open();
-                            cmd = new SqlCommand("UPDATE Inventario Set PrecioCompra='" + Math.Truncate(PrecioCompra) + "',PrecioVenta='" + Math.Truncate(Diez) + "',Utilidad='" + Utilidad + "' where Id='" + dataGridView1[0, i].Value.ToString() + "';", conectar);
+                            cmd = new SqlCommand("UPDATE Inventario SET PrecioCompra = @pc, PrecioVenta = @pv, Utilidad = @ut WHERE Id = @id;", conectar);
+                            cmd.Parameters.AddWithValue("@pc", Math.Truncate(PrecioCompra));
+                            cmd.Parameters.AddWithValue("@pv", Math.Truncate(Diez));
+                            cmd.Parameters.AddWithValue("@ut", Utilidad);
+                            cmd.Parameters.AddWithValue("@id", dataGridView1[0, i].Value.ToString());
                             cmd.ExecuteNonQuery();
                         }
                         catch (Exception ex)
@@ -119,7 +126,8 @@ namespace JaegerSoft
 
 
                 }
-                 cmd = new SqlCommand("UPDATE Cambio Set Oro='" + txtOro.Text + "' where Id=1;", conectar);
+                 cmd = new SqlCommand("UPDATE Cambio SET Oro = @oro WHERE Id = 1;", conectar);
+                 cmd.Parameters.AddWithValue("@oro", txtOro.Text);
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("LOS PRECIOS DE JOYERIA HAN SIDO ACTUALIZADOS", "PRECIOS ACTUALIZADOS", MessageBoxButtons.OK, MessageBoxIcon.Information);
                
@@ -135,7 +143,8 @@ namespace JaegerSoft
                     conectar.Open();
                     try
                     {
-                        cmd = new SqlCommand("select * from Linea where Linea='" + dataGridView2[11, i].Value.ToString() + "';", conectar);
+                        cmd = new SqlCommand("SELECT * FROM Linea WHERE Linea = @linea;", conectar);
+                        cmd.Parameters.AddWithValue("@linea", dataGridView2[11, i].Value.ToString());
                         SqlDataReader reader = cmd.ExecuteReader();
                         if (reader.Read())
                         {
@@ -176,7 +185,11 @@ namespace JaegerSoft
                                 Doble = Costo * 2;
                                 Veinte = Math.Truncate(Doble * 1.12);
                                 Utilidad = Doble - Costo;
-                                cmd = new SqlCommand("UPDATE Inventario Set PrecioCompra='" + Math.Truncate(Costo) + "', PrecioVenta='" + Math.Truncate(Veinte) + "', Utilidad='" + Math.Truncate(Utilidad) + "' where Id='" + dataGridView2[0, i].Value.ToString() + "';", conectar);
+                                cmd = new SqlCommand("UPDATE Inventario SET PrecioCompra = @pc, PrecioVenta = @pv, Utilidad = @ut WHERE Id = @id;", conectar);
+                                cmd.Parameters.AddWithValue("@pc", Math.Truncate(Costo));
+                                cmd.Parameters.AddWithValue("@pv", Math.Truncate(Veinte));
+                                cmd.Parameters.AddWithValue("@ut", Math.Truncate(Utilidad));
+                                cmd.Parameters.AddWithValue("@id", dataGridView2[0, i].Value.ToString());
                                 cmd.ExecuteNonQuery();
                             }
                         }
@@ -188,7 +201,8 @@ namespace JaegerSoft
 
                 }
 
-                cmd = new SqlCommand("UPDATE Cambio set Dolar='" + txtDolar.Text + "' where Id=1;", conectar);
+                cmd = new SqlCommand("UPDATE Cambio SET Dolar = @dolar WHERE Id = 1;", conectar);
+                cmd.Parameters.AddWithValue("@dolar", txtDolar.Text);
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("LOS PRECIOS DE DINASTI HAN SIDO ACTUALIZADOS", "PRECIOS ACTUALIZADOS", MessageBoxButtons.OK, MessageBoxIcon.Information);
                

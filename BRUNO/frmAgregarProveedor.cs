@@ -34,7 +34,14 @@ namespace JaegerSoft
 
             if (this.Text == "Agregar")
             {
-                cmd = new SqlCommand("insert into Proveedores(Nombre, RFC, Direccion, Telefono, Correo, Referencia, Clave, Adeudo) values('" + txtNombre.Text + "','" + txtRFC.Text + "','" + txtDireccion.Text + "','" + txtTelefono.Text + "','" + txtCorreo.Text + "','" + txtReferencia.Text + "','" + textBox1.Text + "','0');", conectar);
+                cmd = new SqlCommand("INSERT INTO Proveedores (Nombre, RFC, Direccion, Telefono, Correo, Referencia, Clave, Adeudo) VALUES (@nombre, @rfc, @dir, @tel, @correo, @ref, @clave, '0');", conectar);
+                cmd.Parameters.AddWithValue("@nombre", txtNombre.Text);
+                cmd.Parameters.AddWithValue("@rfc", txtRFC.Text);
+                cmd.Parameters.AddWithValue("@dir", txtDireccion.Text);
+                cmd.Parameters.AddWithValue("@tel", txtTelefono.Text);
+                cmd.Parameters.AddWithValue("@correo", txtCorreo.Text);
+                cmd.Parameters.AddWithValue("@ref", txtReferencia.Text);
+                cmd.Parameters.AddWithValue("@clave", textBox1.Text);
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("Se ha agregado el cliente con exito", "AGREGADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 if (buscar)
@@ -51,7 +58,15 @@ namespace JaegerSoft
             }
             else
             {
-                cmd = new SqlCommand("UPDATE Proveedores set Nombre='" + txtNombre.Text + "', Telefono='" + txtTelefono.Text + "', Direccion='" + txtDireccion.Text + "', Referencia='" + txtReferencia.Text + "', RFC='" + txtRFC.Text + "', Correo='" + txtCorreo.Text + "', Clave='" + textBox1.Text + "' where Id=" + lblID.Text + ";", conectar);
+                cmd = new SqlCommand("UPDATE Proveedores SET Nombre = @nombre, Telefono = @tel, Direccion = @dir, Referencia = @ref, RFC = @rfc, Correo = @correo, Clave = @clave WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@nombre", txtNombre.Text);
+                cmd.Parameters.AddWithValue("@tel", txtTelefono.Text);
+                cmd.Parameters.AddWithValue("@dir", txtDireccion.Text);
+                cmd.Parameters.AddWithValue("@ref", txtReferencia.Text);
+                cmd.Parameters.AddWithValue("@rfc", txtRFC.Text);
+                cmd.Parameters.AddWithValue("@correo", txtCorreo.Text);
+                cmd.Parameters.AddWithValue("@clave", textBox1.Text);
+                cmd.Parameters.AddWithValue("@id", lblID.Text);
                 cmd.ExecuteNonQuery();
                 MessageBox.Show("Se ha actualizado el cliente con exito", "AGREGADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.Close();

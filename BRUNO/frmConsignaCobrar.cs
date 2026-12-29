@@ -571,8 +571,9 @@ namespace JaegerSoft
                                 string categoria = "";
                                 bool manejaInventario = true;
 
-                                using (var cmd = new SqlCommand("select Existencia, Categoria, Especial, ManejaInventario from Inventario where Id='" + idProducto + "';", con, transaccion))
+                                using (var cmd = new SqlCommand("SELECT Existencia, Categoria, Especial, ManejaInventario FROM Inventario WHERE Id = @id;", con, transaccion))
                                 {
+                                    cmd.Parameters.AddWithValue("@id", idProducto);
                                     using (var reader = cmd.ExecuteReader())
                                     {
                                         if (reader.Read())
@@ -653,8 +654,12 @@ namespace JaegerSoft
 
                         // 4. CABECERA GENERAL DE VENTA
                         string tipoPagoVenta = pagosFinales.Count > 1 ? "MIXTO" : pagosFinales.First().Key;
-                        using (var cmd = new SqlCommand("insert into Ventas(Monto,Fecha,Folio,Estatus, Descuento, Pago) values('" + totalVenta + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + folioVenta + "','COBRADO','0','" + tipoPagoVenta + "');", con, transaccion))
+                        using (var cmd = new SqlCommand("INSERT INTO Ventas (Monto, Fecha, Folio, Estatus, Descuento, Pago) VALUES (@monto, @fecha, @folio, 'COBRADO', '0', @pago);", con, transaccion))
                         {
+                            cmd.Parameters.AddWithValue("@monto", totalVenta);
+                            cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                            cmd.Parameters.AddWithValue("@folio", folioVenta);
+                            cmd.Parameters.AddWithValue("@pago", tipoPagoVenta);
                             cmd.ExecuteNonQuery();
                         }
 
@@ -663,23 +668,31 @@ namespace JaegerSoft
                         {
                             if (pago.Value > 0)
                             {
-                                using (var cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora,Pago) Values('Cobro de consigna folio " + folioVenta + "','" + pago.Value + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + pago.Key + "');", con, transaccion))
+                                using (var cmd = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@concepto, @monto, @fechaHora, @pago);", con, transaccion))
                                 {
+                                    cmd.Parameters.AddWithValue("@concepto", "Cobro de consigna folio " + folioVenta);
+                                    cmd.Parameters.AddWithValue("@monto", pago.Value);
+                                    cmd.Parameters.AddWithValue("@fechaHora", DateTime.Now);
+                                    cmd.Parameters.AddWithValue("@pago", pago.Key);
                                     cmd.ExecuteNonQuery();
                                 }
                             }
                         }
 
                         // 6. REGISTRAR CAJERO
-                        using (var cmd = new SqlCommand("insert into VentasCajero(IdUsuario,Usuario,FolioVenta,Total,Fecha,Cajero) values('1','Administrador','" + folioVenta + "','" + totalVenta + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','Cajero');", con, transaccion))
+                        using (var cmd = new SqlCommand("INSERT INTO VentasCajero (IdUsuario, Usuario, FolioVenta, Total, Fecha, Cajero) VALUES ('1', 'Administrador', @folioVenta, @total, @fecha, 'Cajero');", con, transaccion))
                         {
+                            cmd.Parameters.AddWithValue("@folioVenta", folioVenta);
+                            cmd.Parameters.AddWithValue("@total", totalVenta);
+                            cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
                             cmd.ExecuteNonQuery();
                         }
 
                         // 7. INCREMENTAR FOLIO Y ACTUALIZAR
                         foli++;
-                        using (var cmd = new SqlCommand("UPDATE Folios set Numero = " + foli + " where Folio = 'FolioContado'; ", con, transaccion))
+                        using (var cmd = new SqlCommand("UPDATE Folios SET Numero = @numero WHERE Folio = 'FolioContado';", con, transaccion))
                         {
+                            cmd.Parameters.AddWithValue("@numero", foli);
                             cmd.ExecuteNonQuery();
                         }
 

@@ -61,7 +61,8 @@ namespace JaegerSoft
             // --- AQUÍ VA TU CÓDIGO PARA ALMACENAR EN BASE DE DATOS ---
             try
             {
-                cmd = new SqlCommand("UPDATE Tarjeta set Porcentaje=" + porcentaje + " where Id=1;", conectar);
+                cmd = new SqlCommand("UPDATE Tarjeta SET Porcentaje = @porcentaje WHERE Id = 1;", conectar);
+                cmd.Parameters.AddWithValue("@porcentaje", porcentaje);
                 cmd.ExecuteNonQuery();
 
                 MessageBox.Show($"Porcentaje {porcentaje}% almacenado correctamente", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);

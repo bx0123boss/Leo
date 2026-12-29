@@ -75,7 +75,8 @@ namespace JaegerSoft
             if (dataGridView1.RowCount > 0)
             {
                 string idCliente = dataGridView1.Rows[0].Cells[6].Value.ToString();
-                cmd = new SqlCommand("select Nombre from Clientes where Id=" + idCliente, conectar);
+                cmd = new SqlCommand("SELECT Nombre FROM Clientes WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", idCliente);
                 try
                 {
                     object res = cmd.ExecuteScalar();
@@ -94,20 +95,25 @@ namespace JaegerSoft
                 {
                     if (dataGridView1[8, i].Value.ToString() == "DESCONTADO DE INVENTARIO")
                     {
-                        cmd = new SqlCommand("select Existencia from Inventario where Id='" + dataGridView1[2, i].Value.ToString() + "';", conectar);
+                        cmd = new SqlCommand("SELECT Existencia FROM Inventario WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", dataGridView1[2, i].Value.ToString());
                         SqlDataReader reader = cmd.ExecuteReader();
                         if (reader.Read())
                         {
                             existenciasTotales = Convert.ToDouble(dataGridView1[3, i].Value.ToString()) + Convert.ToDouble(Convert.ToString(reader[0].ToString()));
-                            cmd = new SqlCommand("UPDATE Inventario set Existencia='" + existenciasTotales + "' Where Id='" + dataGridView1[2, i].Value.ToString() + "';", conectar);
+                            cmd = new SqlCommand("UPDATE Inventario SET Existencia = @existencia WHERE Id = @id;", conectar);
+                            cmd.Parameters.AddWithValue("@existencia", existenciasTotales);
+                            cmd.Parameters.AddWithValue("@id", dataGridView1[2, i].Value.ToString());
                             cmd.ExecuteNonQuery();
                         }
                     }
-                    cmd = new SqlCommand("UPDATE VentasApartados set Estatus='CANCELADO' where Id=" + dataGridView1[0, i].Value.ToString(), conectar);
+                    cmd = new SqlCommand("UPDATE VentasApartados SET Estatus = 'CANCELADO' WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@id", dataGridView1[0, i].Value.ToString());
                     cmd.ExecuteNonQuery();
                 }
 
-                cmd = new SqlCommand("delete from Apartados where Folio='" + lblFolio.Text + "';", conectar);
+                cmd = new SqlCommand("DELETE FROM Apartados WHERE Folio = @folio;", conectar);
+                cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
                 cmd.ExecuteNonQuery();
 
                 // Devolución: se registra con el MISMO método con el que se abonó el apartado

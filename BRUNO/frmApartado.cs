@@ -112,11 +112,13 @@ namespace JaegerSoft
             {
                 if (textBox1.Text != "")
                 {
-                    cmd = new SqlCommand("select count(*) from Inventario where Id='" + textBox1.Text + "';", conectar);
+                    cmd = new SqlCommand("SELECT COUNT(*) FROM Inventario WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@id", textBox1.Text);
                     int valor = int.Parse(cmd.ExecuteScalar().ToString());
                     if (valor == 1)
                     {
-                        cmd = new SqlCommand("select * from Inventario where Id='" + textBox1.Text + "';", conectar);
+                        cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+                        cmd.Parameters.AddWithValue("@id", textBox1.Text);
                         SqlDataReader reader = cmd.ExecuteReader();
                         if (reader.Read())
                         {
@@ -583,12 +585,14 @@ namespace JaegerSoft
                     {
                         if (conectar.State != ConnectionState.Open) conectar.Open();
                         // Comprobar existencia
-                        var cmdCheck = new SqlCommand("select count(*) from Inventario where Id='" + txtCodigo.Text.Trim() + "';", conectar);
+                        var cmdCheck = new SqlCommand("SELECT COUNT(*) FROM Inventario WHERE Id = @id;", conectar);
+                        cmdCheck.Parameters.AddWithValue("@id", txtCodigo.Text.Trim());
                         int count = Convert.ToInt32(cmdCheck.ExecuteScalar());
 
                         if (count == 1)
                         {
-                            var cmdName = new SqlCommand("select Nombre from Inventario where Id='" + txtCodigo.Text.Trim() + "';", conectar);
+                            var cmdName = new SqlCommand("SELECT Nombre FROM Inventario WHERE Id = @id;", conectar);
+                            cmdName.Parameters.AddWithValue("@id", txtCodigo.Text.Trim());
                             lblProd.Text = Convert.ToString(cmdName.ExecuteScalar());
                         }
                         else
@@ -645,7 +649,7 @@ namespace JaegerSoft
                             cmdSub.ExecuteNonQuery();
 
                             // 2. Sumar al mostrador (Inventario)
-                            var cmdAdd = new SqlCommand("UPDATE Inventario SET Existencia = Existencia + @qty WHERE Id = @id", conectar, trans);
+                            var cmdAdd = new SqlCommand("UPDATE Inventario SET Existencia = Existencia + @qty WHERE Id = @id AND ManejaInventario = 1", conectar, trans);
                             cmdAdd.Parameters.AddWithValue("@qty", cant);
                             cmdAdd.Parameters.AddWithValue("@id", cod);
                             cmdAdd.ExecuteNonQuery();
@@ -843,7 +847,8 @@ namespace JaegerSoft
             for (int i = 0; i < dataGridView1.RowCount; i++)
             {
                 string unidad = "0";
-                cmd = new SqlCommand("select * from Inventario where Id='" + dataGridView1[5, i].Value.ToString() + "';", conectar);
+                cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", dataGridView1[5, i].Value.ToString());
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.Read())
                 {
@@ -855,7 +860,8 @@ namespace JaegerSoft
                     }
                 }
 
-                cmd = new SqlCommand("select * from Unidades where Id=" + unidad + ";", conectar);
+                cmd = new SqlCommand("SELECT * FROM Unidades WHERE Id = @id;", conectar);
+                cmd.Parameters.AddWithValue("@id", unidad);
                 reader = cmd.ExecuteReader();
                 if (reader.Read())
                 {
@@ -870,26 +876,48 @@ namespace JaegerSoft
 
                 if (existencia < 0)
                 {
-                    cmd = new SqlCommand("insert into VentasApartados(FolioVenta,idProducto,Cantidad,Producto,MontoTotal,IdCliente,Fecha,Estatus) values('" + lblFolio.Text + "','" + dataGridView1[5, i].Value.ToString() + "','" + dataGridView1[0, i].Value.ToString() + "','" + dataGridView1[1, i].Value.ToString() + "','" + dataGridView1[3, i].Value.ToString() + "','" + idCliente + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','PENDIENTE');", conectar);
+                    cmd = new SqlCommand("INSERT INTO VentasApartados (FolioVenta, idProducto, Cantidad, Producto, MontoTotal, IdCliente, Fecha, Estatus) VALUES (@folio, @idProd, @cant, @prod, @monto, @idCliente, @fecha, 'PENDIENTE');", conectar);
+                    cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
+                    cmd.Parameters.AddWithValue("@idProd", dataGridView1[5, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@cant", dataGridView1[0, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@prod", dataGridView1[1, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@monto", dataGridView1[3, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@idCliente", idCliente);
+                    cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
                     cmd.ExecuteNonQuery();
 
                     // Actualizar FechaUltimaVenta
-                    using (var cmdUpd = new SqlCommand("UPDATE Inventario SET FechaUltimaVenta = GETDATE() WHERE Id = '" + dataGridView1[5, i].Value.ToString() + "';", conectar))
+                    using (var cmdUpd = new SqlCommand("UPDATE Inventario SET FechaUltimaVenta = GETDATE() WHERE Id = @id;", conectar))
                     {
+                        cmdUpd.Parameters.AddWithValue("@id", dataGridView1[5, i].Value.ToString());
                         cmdUpd.ExecuteNonQuery();
                     }
                 }
                 else
                 {
                     // Actualizamos existencias
-                    cmd = new SqlCommand("UPDATE Inventario set Existencia='" + existencia + "', FechaUltimaVenta = GETDATE() Where Id='" + dataGridView1[5, i].Value.ToString() + "';", conectar);
+                    cmd = new SqlCommand("UPDATE Inventario SET Existencia = @existencia, FechaUltimaVenta = GETDATE() WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@existencia", existencia);
+                    cmd.Parameters.AddWithValue("@id", dataGridView1[5, i].Value.ToString());
                     cmd.ExecuteNonQuery();
 
                     // Insertamos en la venta apartados
-                    cmd = new SqlCommand("insert into VentasApartados(FolioVenta,idProducto,Cantidad,Producto,MontoTotal,IdCliente,Fecha,Estatus) values('" + lblFolio.Text + "','" + dataGridView1[5, i].Value.ToString() + "','" + dataGridView1[0, i].Value.ToString() + "','" + dataGridView1[1, i].Value.ToString() + "','" + dataGridView1[3, i].Value.ToString() + "','" + idCliente + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','DESCONTADO DE INVENTARIO');", conectar);
+                    cmd = new SqlCommand("INSERT INTO VentasApartados (FolioVenta, idProducto, Cantidad, Producto, MontoTotal, IdCliente, Fecha, Estatus) VALUES (@folio, @idProd, @cant, @prod, @monto, @idCliente, @fecha, 'DESCONTADO DE INVENTARIO');", conectar);
+                    cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
+                    cmd.Parameters.AddWithValue("@idProd", dataGridView1[5, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@cant", dataGridView1[0, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@prod", dataGridView1[1, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@monto", dataGridView1[3, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@idCliente", idCliente);
+                    cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
                     cmd.ExecuteNonQuery();
 
-                    cmd = new SqlCommand("insert into Kardex (IdProducto,Tipo,Descripcion,ExistenciaAntes,ExistenciaDespues,Fecha) values('" + dataGridView1[5, i].Value.ToString() + "','SALIDA','APARTADO DE ARTICULO FOLIO: " + lblFolio.Text + "'," + exis + ",'" + existencia + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "');", conectar);
+                    cmd = new SqlCommand("INSERT INTO Kardex (IdProducto, Tipo, Descripcion, ExistenciaAntes, ExistenciaDespues, Fecha) VALUES (@idProd, 'SALIDA', @desc, @antes, @despues, @fecha);", conectar);
+                    cmd.Parameters.AddWithValue("@idProd", dataGridView1[5, i].Value.ToString());
+                    cmd.Parameters.AddWithValue("@desc", "APARTADO DE ARTICULO FOLIO: " + lblFolio.Text);
+                    cmd.Parameters.AddWithValue("@antes", exis);
+                    cmd.Parameters.AddWithValue("@despues", existencia);
+                    cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
                     cmd.ExecuteNonQuery();
                 }
 
@@ -909,10 +937,21 @@ namespace JaegerSoft
             double restanteGuardar = granTotal - abonoGuardar;
 
             // Inserción maestra a Apartados usando el Total Real
-            cmd = new SqlCommand("insert into Apartados (MontoTotal,Fecha,Folio,IdCliente,NombreCliente,Abono,Restante) values('" + granTotal + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + lblFolio.Text + "','" + idCliente + "','" + lblCliente.Text + "','" + abonoGuardar + "','" + restanteGuardar + "');", conectar);
+            cmd = new SqlCommand("INSERT INTO Apartados (MontoTotal, Fecha, Folio, IdCliente, NombreCliente, Abono, Restante) VALUES (@montoTotal, @fecha, @folio, @idCliente, @nombreCliente, @abono, @restante);", conectar);
+            cmd.Parameters.AddWithValue("@montoTotal", granTotal);
+            cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+            cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
+            cmd.Parameters.AddWithValue("@idCliente", idCliente);
+            cmd.Parameters.AddWithValue("@nombreCliente", lblCliente.Text);
+            cmd.Parameters.AddWithValue("@abono", abonoGuardar);
+            cmd.Parameters.AddWithValue("@restante", restanteGuardar);
             cmd.ExecuteNonQuery();
 
-            cmd = new SqlCommand("insert into Corte(Concepto,Monto,FechaHora,Pago) Values('Abono del apartado con folio " + lblFolio.Text + "','" + abonoGuardar + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + cmbPago.Text + "');", conectar);
+            cmd = new SqlCommand("INSERT INTO Corte (Concepto, Monto, FechaHora, Pago) VALUES (@concepto, @monto, @fechaHora, @pago);", conectar);
+            cmd.Parameters.AddWithValue("@concepto", "Abono del apartado con folio " + lblFolio.Text);
+            cmd.Parameters.AddWithValue("@monto", abonoGuardar);
+            cmd.Parameters.AddWithValue("@fechaHora", DateTime.Now);
+            cmd.Parameters.AddWithValue("@pago", cmbPago.Text);
             cmd.ExecuteNonQuery();
 
             // -- ÁREA DE IMPRESIÓN --
@@ -976,7 +1015,8 @@ namespace JaegerSoft
                 }
 
             foli = foli + 1;
-            cmd = new SqlCommand("UPDATE Folios set Numero=" + foli + " where Folio='FolioApartado';", conectar);
+            cmd = new SqlCommand("UPDATE Folios SET Numero = @numero WHERE Folio = 'FolioApartado';", conectar);
+            cmd.Parameters.AddWithValue("@numero", foli);
             cmd.ExecuteNonQuery();
 
             MessageBox.Show("Apartado realizado con éxito.", "APARTADO REALIZADO", MessageBoxButtons.OK, MessageBoxIcon.Information);

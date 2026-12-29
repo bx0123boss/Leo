@@ -62,27 +62,46 @@ namespace JaegerSoft
              {
                  for (int i = 0; i < dataGridView1.RowCount; i++)
                  {
-                     cmd = new SqlCommand("insert into productosPoliza2 Values('" + dataGridView1[0, i].Value + "','" + dataGridView1[1, i].Value + "','" + dataGridView1[2, i].Value + "','" + dataGridView1[3, i].Value + "','" + dataGridView1[4, i].Value + "','" + dataGridView1[5, i].Value + "','" + dataGridView1[6, i].Value + "','" + Id + "');", conectar);
+                     cmd = new SqlCommand("INSERT INTO productosPoliza2 VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @id);", conectar);
+                     for (int c = 0; c <= 6; c++)
+                         cmd.Parameters.AddWithValue("@p" + c, dataGridView1[c, i].Value);
+                     cmd.Parameters.AddWithValue("@id", Id);
                      cmd.ExecuteNonQuery();
 
-                     cmd = new SqlCommand("select * from Inventario where Id='" + dataGridView1[0, i].Value.ToString() + "';", conectar);
+                     cmd = new SqlCommand("SELECT * FROM Inventario WHERE Id = @id;", conectar);
+                     cmd.Parameters.AddWithValue("@id", dataGridView1[0, i].Value.ToString());
                      SqlDataReader reader = cmd.ExecuteReader();
                      if (reader.Read())
                      {
                          existenciasTotales = Convert.ToDouble(Convert.ToString(reader[4].ToString())) - Convert.ToDouble(dataGridView1[2, i].Value.ToString());
-                         cmd = new SqlCommand("UPDATE Inventario set Existencia='" + existenciasTotales + "' Where Id='" + dataGridView1[0, i].Value.ToString() + "';", conectar);
+                         cmd = new SqlCommand("UPDATE Inventario SET Existencia = @existencia WHERE Id = @id;", conectar);
+                         cmd.Parameters.AddWithValue("@existencia", existenciasTotales);
+                         cmd.Parameters.AddWithValue("@id", dataGridView1[0, i].Value.ToString());
                          cmd.ExecuteNonQuery();
-                         cmd = new SqlCommand("insert into Kardex (IdProducto,Tipo,Descripcion,ExistenciaAntes,ExistenciaDespues,Fecha) values('" + dataGridView1[2, i].Value.ToString() + "','SALIDA','CANCELACION DE COMPRA FOLIO: " + lblFolio.Text + "'," + Convert.ToString(reader[4].ToString()) + ",'" + existenciasTotales + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "');", conectar);
+                         cmd = new SqlCommand("INSERT INTO Kardex (IdProducto, Tipo, Descripcion, ExistenciaAntes, ExistenciaDespues, Fecha) VALUES (@idProd, 'SALIDA', @desc, @antes, @despues, @fecha);", conectar);
+                         cmd.Parameters.AddWithValue("@idProd", dataGridView1[2, i].Value.ToString());
+                         cmd.Parameters.AddWithValue("@desc", "CANCELACION DE COMPRA FOLIO: " + lblFolio.Text);
+                         cmd.Parameters.AddWithValue("@antes", Convert.ToString(reader[4].ToString()));
+                         cmd.Parameters.AddWithValue("@despues", existenciasTotales);
+                         cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
                          cmd.ExecuteNonQuery();
                      }
                  }
-                 cmd = new SqlCommand("insert into Poliza2 Values('" + lblFolio.Text + "','" + lblFechaPoli.Text + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "', '" + lblMonto.Text + "','" + lblExtra.Text + "','" + Id + "');", conectar);
+                 cmd = new SqlCommand("INSERT INTO Poliza2 VALUES (@folio, @fechaPoli, @fecha, @monto, @extra, @id);", conectar);
+                 cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
+                 cmd.Parameters.AddWithValue("@fechaPoli", lblFechaPoli.Text);
+                 cmd.Parameters.AddWithValue("@fecha", DateTime.Now);
+                 cmd.Parameters.AddWithValue("@monto", lblMonto.Text);
+                 cmd.Parameters.AddWithValue("@extra", lblExtra.Text);
+                 cmd.Parameters.AddWithValue("@id", Id);
                  cmd.ExecuteNonQuery();
                  //cmd = new SqlCommand("delete from productosPoliza where FolioPoliza='" + dataGridView1[7, 0].Value.ToString() + "';", conectar);
                  //cmd.ExecuteNonQuery();
-                 cmd = new SqlCommand("delete from Poliza where Folio='" + lblFolio.Text + "';", conectar);
+                 cmd = new SqlCommand("DELETE FROM Poliza WHERE Folio = @folio;", conectar);
+                 cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
                  cmd.ExecuteNonQuery();
-                 cmd = new SqlCommand("delete from productosPoliza where FolioPoliza='" + lblFolio.Text + "';", conectar);
+                 cmd = new SqlCommand("DELETE FROM productosPoliza WHERE FolioPoliza = @folio;", conectar);
+                 cmd.Parameters.AddWithValue("@folio", lblFolio.Text);
                  cmd.ExecuteNonQuery();
                  MessageBox.Show("Poliza eliminada correctamente!", "Poliza", MessageBoxButtons.OK, MessageBoxIcon.Information);
                  this.Close();

@@ -596,14 +596,16 @@ namespace JaegerSoft
                 if (res == DialogResult.Yes)
                 {
                     // Eliminar registros de inventario de almacén (deberían ser cero/nulos, pero por seguridad limpiamos)
-                    using (var cmdClean = new SqlCommand("DELETE FROM InventarioAlmacenes WHERE IdAlmacen = " + id, conectar))
+                    using (var cmdClean = new SqlCommand("DELETE FROM InventarioAlmacenes WHERE IdAlmacen = @id", conectar))
                     {
+                        cmdClean.Parameters.AddWithValue("@id", id);
                         cmdClean.ExecuteNonQuery();
                     }
 
                     // Eliminar almacén
-                    using (var cmdDel = new SqlCommand("DELETE FROM Almacenes WHERE Id = " + id, conectar))
+                    using (var cmdDel = new SqlCommand("DELETE FROM Almacenes WHERE Id = @id", conectar))
                     {
+                        cmdDel.Parameters.AddWithValue("@id", id);
                         cmdDel.ExecuteNonQuery();
                     }
 

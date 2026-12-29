@@ -30,7 +30,9 @@ namespace JaegerSoft
                 if (txtNombre.Text != "" && txtAbrev.Text != "")
                 {
                     conectar.Open();
-                    cmd = new SqlCommand("insert into Unidades(Nombre,Abreviatura) values('" + txtNombre.Text + "','" + txtAbrev.Text + "');", conectar);
+                    cmd = new SqlCommand("INSERT INTO Unidades (Nombre, Abreviatura) VALUES (@nombre, @abrev);", conectar);
+                    cmd.Parameters.AddWithValue("@nombre", txtNombre.Text);
+                    cmd.Parameters.AddWithValue("@abrev", txtAbrev.Text);
                     cmd.ExecuteNonQuery();
                     MessageBox.Show("Se ha agregado la unidad con exito", "AGREGADO", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     frmUnidades a = new frmUnidades();
@@ -43,7 +45,10 @@ namespace JaegerSoft
                 if (txtNombre.Text != "" && txtAbrev.Text != "")
                 {
                     conectar.Open();
-                    cmd = new SqlCommand("Update Unidades set Nombre ='" + txtNombre.Text + "', Abreviatura='" + txtAbrev.Text + "' where Id=" + id + ";", conectar);
+                    cmd = new SqlCommand("UPDATE Unidades SET Nombre = @nombre, Abreviatura = @abrev WHERE Id = @id;", conectar);
+                    cmd.Parameters.AddWithValue("@nombre", txtNombre.Text);
+                    cmd.Parameters.AddWithValue("@abrev", txtAbrev.Text);
+                    cmd.Parameters.AddWithValue("@id", id);
                     cmd.ExecuteNonQuery();
                     MessageBox.Show("Se ha editado la unidad con exito", "EDITAR", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     frmUnidades a = new frmUnidades();

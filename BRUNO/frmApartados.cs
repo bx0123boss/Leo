@@ -43,7 +43,7 @@ namespace JaegerSoft
             EstilizarTextBox(this.textBox2);
             this.dataGridView1.ReadOnly = true;
             this.dataGridView1.AllowUserToAddRows = false;
-            this.dataGridView1.AllowUserToDeleteRows = false;
+            this.dataGridView1.AllowUserToDeleteRows = false; 
         }
 
         private void frmApartados_Load(object sender, EventArgs e)

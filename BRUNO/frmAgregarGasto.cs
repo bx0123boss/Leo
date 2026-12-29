@@ -32,7 +32,10 @@ namespace JaegerSoft
                 string fecha1 = fecha[0];
                 fecha = dateTimePicker2.Value.ToString().Split(' ');
                 string fecha2 = fecha[0];
-                cmd = new SqlCommand("insert into GastosGeneral(Nombre,Lapso,Total) values('" + txtNombre.Text + "','" + fecha1 + " - " + fecha2 + "','" + txtTotal.Text + "');", conectar);
+                cmd = new SqlCommand("INSERT INTO GastosGeneral (Nombre, Lapso, Total) VALUES (@nombre, @lapso, @total);", conectar);
+                cmd.Parameters.AddWithValue("@nombre", txtNombre.Text);
+                cmd.Parameters.AddWithValue("@lapso", fecha1 + " - " + fecha2);
+                cmd.Parameters.AddWithValue("@total", txtTotal.Text);
                 cmd.ExecuteNonQuery();
                 cmd = new SqlCommand("SELECT @@Identity;", conectar);
                 SqlDataReader reader = cmd.ExecuteReader();
@@ -48,7 +51,10 @@ namespace JaegerSoft
                 pagoParcial = Math.Round(pagoParcial, 2);
                 for (int i = 0; i <= dias; i++)
                 {
-                    cmd = new SqlCommand("insert into GastosDetallados(idGasto,Total,Fecha) values('" + id + "','" + pagoParcial + "','" + dia + "');", conectar);
+                    cmd = new SqlCommand("INSERT INTO GastosDetallados (idGasto, Total, Fecha) VALUES (@idGasto, @total, @fecha);", conectar);
+                    cmd.Parameters.AddWithValue("@idGasto", id);
+                    cmd.Parameters.AddWithValue("@total", pagoParcial);
+                    cmd.Parameters.AddWithValue("@fecha", dia);
                     cmd.ExecuteNonQuery();
                     dia = dia.AddDays(1);
                 }
